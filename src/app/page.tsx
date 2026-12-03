@@ -3,6 +3,8 @@ import Link from "next/link";
 import NewsFeed from "@/components/NewsFeed";
 import ScanPanel from "@/components/ScanPanel";
 import SeriesChart from "@/components/SeriesChart";
+import ZoneTable, { type ZoneRow } from "@/components/ZoneTable";
+import zoneStats from "@/data/zone-backtest.json";
 import { Panel, tone } from "@/components/ui";
 import { listScores, type ScoreRow } from "@/lib/cache";
 import { nf, pf, ty } from "@/lib/format";
@@ -29,6 +31,18 @@ export default async function Home() {
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
+  // confirmed bottoms first (deepest first), then tops (confirmed first, highest first)
+  const zoneRank = (r: ScoreRow) => (r.zone === "BUY_ZONE" ? 0 : r.zone === "SELL_ZONE" ? 1 : 2);
+  const ZONE_MAX = 12; // per group, strongest first
+  const bottoms = liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0)).slice(0, ZONE_MAX);
+  const tops = liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP")
+    .sort((a, b) => zoneRank(a) - zoneRank(b) || (b.zone_score ?? 0) - (a.zone_score ?? 0)).slice(0, ZONE_MAX);
+  const zoneRows: ZoneRow[] = [...bottoms, ...tops]
+    .map((s) => ({
+      code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct,
+      zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score,
+    }));
+  const zs = zoneStats.zones.BUY_ZONE, zb = zoneStats.baseline;
 
   return (
     <div className="space-y-6">
@@ -49,6 +63,15 @@ export default async function Home() {
         })}
       </div>
 
+      <Panel title="Vùng tiềm năng hằng ngày" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
+        <p className="mb-3 text-xs leading-relaxed text-mute">
+          Mã thanh khoản tốt đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b> hoặc <b className="text-down">gần vùng đỉnh</b>, cập nhật mỗi ngày sau phiên.
+          Kiểm chứng 2022–2026: sau khi vào vùng mua, giá tăng sau 20 phiên {pf(zs.up20, 0)} số lần (LN TB {pf(zs.avg20, 1, true)}), so với {pf(zb.up20, 0)} ({pf(zb.avg20, 1, true)}) nếu mua ngày bất kỳ.
+          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm.
+        </p>
+        <ZoneTable rows={zoneRows} scanning={scanning} />
+      </Panel>
+
       <Panel title="Bảng xếp hạng tín hiệu" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Mở bộ lọc đầy đủ →</Link>}>
         <ScanPanel count={scores.length} updatedAt={updatedAt} allowScan={canScan(await headers())} />
         {scores.length === 0 ? (
@@ -59,8 +82,6 @@ export default async function Home() {
             <TopList horizon="Ngắn hạn" note="1–4 tuần" signal="SELL" rows={top(liquid, "short_score", -1, "SELL")} k="short_score" names={companies} scanning={scanning} />
             <TopList horizon="Dài hạn" note="6–12 tháng" signal="BUY" rows={top(liquid, "long_score", 1, "BUY")} k="long_score" names={companies} scanning={scanning} />
             <TopList horizon="Dài hạn" note="6–12 tháng" signal="SELL" rows={top(liquid, "long_score", -1, "SELL")} k="long_score" names={companies} scanning={scanning} />
-            <TopList horizon="Vùng giá · đáy" note="đã xác nhận bật lên" signal="BUY" title="Vùng mua" rows={liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0)).slice(0, 10)} k="zone_score" names={companies} scanning={scanning} />
-            <TopList horizon="Vùng giá · đỉnh" note="không nên mua đuổi" signal="SELL" title="Vùng bán / gần đỉnh" rows={liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP").sort((a, b) => (a.zone === b.zone ? 0 : a.zone === "SELL_ZONE" ? -1 : 1) || (b.zone_score ?? 0) - (a.zone_score ?? 0)).slice(0, 10)} k="zone_score" names={companies} scanning={scanning} />
           </div>
         )}
         {scores.length > 0 && <p className="mt-4 text-xs text-mute">Chỉ tính mã có giá trị giao dịch TB 20 phiên ≥ {ty(MIN_LIQ, 0)}.</p>}
@@ -81,8 +102,8 @@ function TrendIcon({ up }: { up: boolean }) {
   );
 }
 
-function TopList({ horizon, note, signal, title, rows, k, names, scanning }: {
-  horizon: string; note: string; signal: "BUY" | "SELL"; title?: string; rows: ScoreRow[]; k: "short_score" | "long_score" | "zone_score"; names: Map<string, string>; scanning: boolean;
+function TopList({ horizon, note, signal, rows, k, names, scanning }: {
+  horizon: string; note: string; signal: "BUY" | "SELL"; rows: ScoreRow[]; k: "short_score" | "long_score"; names: Map<string, string>; scanning: boolean;
 }) {
   const buy = signal === "BUY";
   return (
@@ -91,7 +112,7 @@ function TopList({ horizon, note, signal, title, rows, k, names, scanning }: {
         <div className="min-w-0">
           <div className="text-[11px] uppercase tracking-wider text-mute">{horizon} · {note}</div>
           <h4 className="mt-0.5 text-base font-semibold">
-            {title ? <span className={buy ? "text-up" : "text-down"}>{title}</span> : <><span className={buy ? "text-up" : "text-down"}>{signal}</span> mạnh nhất</>}
+            <span className={buy ? "text-up" : "text-down"}>{signal}</span> mạnh nhất
           </h4>
         </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${buy ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>
@@ -115,7 +136,7 @@ function TopList({ horizon, note, signal, title, rows, k, names, scanning }: {
                   </td>
                   <td className="num text-right">{nf(r.close)}</td>
                   <td className={`num text-right text-xs ${tone(r.change_pct)}`}>{pf(r.change_pct, 1, true)}</td>
-                  <td className={`num text-right font-semibold ${k === "zone_score" ? (buy ? "text-up" : "text-down") : tone(r[k] ?? 0)}`}>{(r[k] ?? 0) > 0 ? "+" : ""}{r[k] ?? "—"}</td>
+                  <td className={`num text-right font-semibold ${tone(r[k])}`}>{r[k] > 0 ? "+" : ""}{r[k]}</td>
                 </tr>
               );
             })}
