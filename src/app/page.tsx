@@ -49,10 +49,6 @@ export default async function Home() {
         })}
       </div>
 
-      <Panel title="Tin chứng khoán trong ngày" right={<Link href="/tin-tuc" className="text-xs text-accent hover:underline">Xem tất cả tin →</Link>}>
-        <NewsFeed initial={news.items} initialFetchedAt={news.fetchedAt} mode="compact" limit={10} />
-      </Panel>
-
       <Panel title="Bảng xếp hạng tín hiệu" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Mở bộ lọc đầy đủ →</Link>}>
         <ScanPanel count={scores.length} updatedAt={updatedAt} allowScan={canScan(await headers())} />
         {scores.length === 0 ? (
@@ -66,6 +62,10 @@ export default async function Home() {
           </div>
         )}
         {scores.length > 0 && <p className="mt-4 text-xs text-mute">Chỉ tính mã có giá trị giao dịch TB 20 phiên ≥ {ty(MIN_LIQ, 0)}.</p>}
+      </Panel>
+
+      <Panel title="Tin chứng khoán trong ngày" right={<Link href="/tin-tuc" className="text-xs text-accent hover:underline">Xem tất cả tin →</Link>}>
+        <NewsFeed initial={news.items} initialFetchedAt={news.fetchedAt} mode="compact" limit={10} />
       </Panel>
     </div>
   );
