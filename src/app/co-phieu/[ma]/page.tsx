@@ -40,7 +40,7 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
         <>
           <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
             <Panel title="Biểu đồ giá (nghìn đồng, đã điều chỉnh)" right={<span className="text-xs text-mute">Cập nhật phiên {last ? dmy(new Date(last.time * 1000).toISOString()) : "—"}</span>}>
-              <PriceChart bars={b.bars} />
+              <PriceChart symbol={b.info.code} bars={b.bars} />
             </Panel>
             <KeyStats b={b} />
           </div>

@@ -1,16 +1,17 @@
 // Cached data access. All pages and the scanner go through here.
 import { cached, listScores } from "../cache";
 import { median } from "../indicators";
+import { marketOpenNow, TIMEFRAMES, type Timeframe } from "../market";
 import type { Bar, StockBundle, StockInfo } from "../types";
 import * as vnd from "./vndirect";
 
 const MIN = 60, HOUR = 3600, DAY = 86400;
 
-function marketOpenNow(): boolean {
-  const vn = new Date(Date.now() + 7 * HOUR * 1000);
-  const d = vn.getUTCDay(), h = vn.getUTCHours() + vn.getUTCMinutes() / 60;
-  return d >= 1 && d <= 5 && h >= 9 && h <= 15.1;
-}
+/** Bars for the live chart: refreshed every 15 s during the session, so many viewers share one upstream call. */
+export const getChartBars = (symbol: string, tf: Timeframe): Promise<Bar[]> => {
+  const { res, days } = TIMEFRAMES[tf];
+  return cached(`chart:${tf}:${symbol}`, marketOpenNow() ? 15 : 6 * HOUR, () => vnd.getBars(symbol, days / 365.25, res));
+};
 /** Prices: 15 min during the session, 6 h otherwise. */
 const priceTtl = () => (marketOpenNow() ? 15 * MIN : 6 * HOUR);
 

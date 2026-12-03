@@ -34,11 +34,11 @@ export async function getIndustryMap(): Promise<Record<string, string>> {
 }
 
 /** Daily adjusted OHLCV. Prices in thousand VND (stocks) or points (indices). */
-export async function getBars(symbol: string, years = 5): Promise<Bar[]> {
+export async function getBars(symbol: string, years = 5, resolution = "D"): Promise<Bar[]> {
   const to = Math.floor(Date.now() / 1000) + 86400;
   const from = to - Math.round(years * 365.25 * 86400);
   const j = await fetchJson<{ s: string; t: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[] }>(
-    `${DCHART}?symbol=${encodeURIComponent(symbol)}&resolution=D&from=${from}&to=${to}`,
+    `${DCHART}?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}&from=${from}&to=${to}`,
   );
   if (j.s !== "ok" || !j.t) return [];
   return j.t.map((t, i) => ({
