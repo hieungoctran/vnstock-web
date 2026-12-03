@@ -27,22 +27,30 @@ const ACTION: Record<string, string> = {
   NEAR_TOP: "Không mua đuổi",
 };
 
+/** rows shown per filter: the strongest of each view */
 const PAGE = 10;
+/** "Tất cả": a few of each group (rows arrive grouped and strongest first), spare slots go to the others. */
+const QUOTA: Record<Group, number> = { BUY: 4, WATCH: 3, TOP: 3 };
+function mixTop(rows: ZoneRow[]): ZoneRow[] {
+  const take = new Set<ZoneRow>();
+  const by = (g: Group) => rows.filter((r) => groupOf(r.zone) === g);
+  for (const g of ["BUY", "WATCH", "TOP"] as Group[]) by(g).slice(0, QUOTA[g]).forEach((r) => take.add(r));
+  for (const r of rows) { if (take.size >= PAGE) break; take.add(r); }
+  return rows.filter((r) => take.has(r)); // keep the group order
+}
 
 export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scanning: boolean }) {
   const [f, setF] = useState<(typeof FILTERS)[number]["k"]>("ALL");
   const counts: Record<string, number> = { ALL: rows.length, BUY: 0, WATCH: 0, TOP: 0 };
   for (const r of rows) counts[groupOf(r.zone)]++;
   const view = rows.filter((r) => f === "ALL" || groupOf(r.zone) === f);
-  const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? view : view.slice(0, PAGE);
-  const pick = (k: typeof f) => { setF(k); setExpanded(false); };
+  const shown = f === "ALL" ? mixTop(rows) : view.slice(0, PAGE);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc vùng">
         {FILTERS.map((x) => (
-          <button key={x.k} onClick={() => pick(x.k)} aria-pressed={f === x.k}
+          <button key={x.k} onClick={() => setF(x.k)} aria-pressed={f === x.k}
             className={`rounded-lg border px-3 py-1 text-xs ${f === x.k ? "border-accent/40 bg-accent/15 text-accent" : "border-line text-mute hover:text-ink"}`}>
             {x.label} <span className="opacity-60">{counts[x.k]}</span>
           </button>
@@ -82,14 +90,10 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
           </table>
         </div>
       )}
-      {view.length > PAGE && (
-        <div className="flex justify-center pt-1">
-          <button onClick={() => setExpanded((e) => !e)} aria-expanded={expanded}
-            className="flex items-center gap-1.5 rounded-lg border border-line px-4 py-1.5 text-xs text-mute hover:border-accent/40 hover:text-accent">
-            {expanded ? "Thu gọn" : `Xem thêm ${view.length - PAGE} mã`}
-            <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-        </div>
+      {view.length > shown.length && (
+        <p className="text-right text-[11px] text-mute">
+          Top {shown.length} / {view.length} mã · <Link href="/bo-loc" className="text-accent hover:underline">xem đầy đủ trong Bộ lọc →</Link>
+        </p>
       )}
     </div>
   );

@@ -33,7 +33,7 @@ export default async function Home() {
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
   // confirmed bottoms, then unconfirmed bottoms (deepest first), then tops (confirmed first, highest first)
   const zoneRank = (r: ScoreRow) => (r.zone === "BUY_ZONE" ? 0 : r.zone === "SELL_ZONE" ? 1 : 2);
-  // every liquid stock in a zone, strongest first per group; the table shows 10 and expands on demand
+  // every liquid stock in a zone, strongest first per group; the table shows the top 10 of each filter
   const bottoms = liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
   const watch = liquid.filter((s) => s.zone === "NEAR_BOTTOM").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
   const tops = liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP")
