@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { startNav } from "./NavProgress";
 import { buildIndex, search, splitHighlight, type Hit, type SearchItem, shortCompany } from "@/lib/search";
 
 const RECENT_KEY = "vsl:recent";
@@ -103,9 +104,10 @@ export default function SearchBox() {
   const pick = (row: Row | undefined) => {
     if (!row) {
       const code = q.trim().toUpperCase();
-      if (/^[A-Z0-9]{3}$/.test(code)) { remember(code); router.push(`/co-phieu/${code}`); close(); }
+      if (/^[A-Z0-9]{3}$/.test(code)) { remember(code); startNav(); router.push(`/co-phieu/${code}`); close(); }
       return;
     }
+    startNav();
     if (row.kind === "news") router.push(`/tin-tuc?q=${encodeURIComponent(row.query)}`);
     else { remember(row.hit.item.c); router.push(`/co-phieu/${row.hit.item.c}`); }
     close();

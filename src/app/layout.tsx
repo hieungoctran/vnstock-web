@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
 import "./globals.css";
 
@@ -12,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi">
       <body className="min-h-screen font-sans antialiased">
+        <Suspense fallback={null}><NavProgress /></Suspense>
         <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
             <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
