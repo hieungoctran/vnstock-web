@@ -8,6 +8,7 @@ import { listScores, type ScoreRow } from "@/lib/cache";
 import { nf, pf, ty } from "@/lib/format";
 import { canScan } from "@/lib/access";
 import { getMarketNews } from "@/lib/news";
+import { scanStatus } from "@/lib/scan";
 import { shortCompany } from "@/lib/search";
 import { getBars, getStockList } from "@/lib/providers";
 
@@ -26,6 +27,7 @@ export default async function Home() {
   const top = (arr: ScoreRow[], key: "short_score" | "long_score", dir: 1 | -1, signal: string) =>
     arr.filter((s) => (key === "short_score" ? s.short_signal : s.long_signal) === signal)
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
+  const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
 
   return (
@@ -57,10 +59,10 @@ export default async function Home() {
           <p className="mt-4 text-sm text-mute">Chưa có dữ liệu xếp hạng. Chạy quét trên máy chủ để bắt đầu, hoặc tìm một mã ở ô tìm kiếm phía trên.</p>
         ) : (
           <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-2">
-            <TopList title="Ngắn hạn: BUY mạnh nhất" rows={top(liquid, "short_score", 1, "BUY")} k="short_score" names={companies} />
-            <TopList title="Ngắn hạn: SELL mạnh nhất" rows={top(liquid, "short_score", -1, "SELL")} k="short_score" names={companies} />
-            <TopList title="Dài hạn: BUY mạnh nhất" rows={top(liquid, "long_score", 1, "BUY")} k="long_score" names={companies} />
-            <TopList title="Dài hạn: SELL mạnh nhất" rows={top(liquid, "long_score", -1, "SELL")} k="long_score" names={companies} />
+            <TopList title="Ngắn hạn: BUY mạnh nhất" rows={top(liquid, "short_score", 1, "BUY")} k="short_score" names={companies} scanning={scanning} />
+            <TopList title="Ngắn hạn: SELL mạnh nhất" rows={top(liquid, "short_score", -1, "SELL")} k="short_score" names={companies} scanning={scanning} />
+            <TopList title="Dài hạn: BUY mạnh nhất" rows={top(liquid, "long_score", 1, "BUY")} k="long_score" names={companies} scanning={scanning} />
+            <TopList title="Dài hạn: SELL mạnh nhất" rows={top(liquid, "long_score", -1, "SELL")} k="long_score" names={companies} scanning={scanning} />
           </div>
         )}
         {scores.length > 0 && <p className="mt-4 text-xs text-mute">Chỉ tính mã có giá trị giao dịch TB 20 phiên ≥ {ty(MIN_LIQ, 0)}.</p>}
@@ -69,11 +71,11 @@ export default async function Home() {
   );
 }
 
-function TopList({ title, rows, k, names }: { title: string; rows: ScoreRow[]; k: "short_score" | "long_score"; names: Map<string, string> }) {
+function TopList({ title, rows, k, names, scanning }: { title: string; rows: ScoreRow[]; k: "short_score" | "long_score"; names: Map<string, string>; scanning: boolean }) {
   return (
     <div className="min-w-0">
       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-mute">{title}</h4>
-      {rows.length === 0 ? <p className="text-sm text-mute">Không có mã nào.</p> : (
+      {rows.length === 0 ? <p className="text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Không có mã nào."}</p> : (
         <table className="w-full table-fixed text-sm">
           <colgroup><col className="w-12" /><col /><col className="w-16" /><col className="w-16" /><col className="w-12" /></colgroup>
           <thead className="text-left text-[11px] text-mute">

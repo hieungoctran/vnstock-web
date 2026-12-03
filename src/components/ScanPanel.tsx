@@ -29,7 +29,15 @@ export default function ScanPanel({ count, updatedAt, allowScan = true }: { coun
   };
 
   const pct = st && st.total ? Math.round((st.done / st.total) * 100) : 0;
+  // Time left, from this run's own pace (stocks skipped as already fresh are left out).
+  let eta = "";
+  if (st?.running && st.startedAt) {
+    const worked = st.done - (st.skipped ?? 0);
+    const mins = (Date.now() - st.startedAt) / 60000;
+    if (worked >= 10 && mins > 0.2) eta = `khoảng ${Math.max(1, Math.round((st.total - st.done) / (worked / mins)))} phút nữa`;
+  }
   return (
+    <div className="space-y-2">
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <span className="text-mute">
         Đã chấm điểm <b className="text-ink">{count}</b> mã
@@ -47,6 +55,12 @@ export default function ScanPanel({ count, updatedAt, allowScan = true }: { coun
           ))}
         </div>
       )}
+    </div>
+    {st?.running && st.done < st.total * 0.9 && (
+      <p className="rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
+        Đang chấm điểm toàn thị trường ({st.done}/{st.total} mã{eta ? `, ${eta}` : ""}). Bảng xếp hạng sẽ đầy đủ khi quét xong; trang tự cập nhật.
+      </p>
+    )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Market-wide scan: score every listed stock and store the result in SQLite.
 import { analyze } from "./analyze";
-import { saveScore } from "./cache";
+import { listScores, saveScore } from "./cache";
 import { getStockBundle, getStockList } from "./providers";
 import type { StockBundle } from "./types";
 import type { Analysis } from "./analyze";
@@ -16,6 +16,8 @@ export interface ScanStatus {
   startedAt?: number;
   finishedAt?: number;
   current?: string;
+  /** stocks already fresh when this run started, and so skipped */
+  skipped?: number;
 }
 
 const g = globalThis as unknown as { __scan?: ScanStatus };
@@ -31,19 +33,31 @@ export function persistScore(b: StockBundle, a: Analysis) {
   });
 }
 
-export async function runScan(set: ScanSet, log: (s: string) => void = () => {}): Promise<ScanStatus> {
+/**
+ * Score every stock in `set`. With `skipUpdatedSince` (epoch ms), stocks already scored after that time are
+ * skipped, so a scan cut short by a restart or redeploy resumes instead of starting over.
+ */
+export async function runScan(
+  set: ScanSet,
+  log: (s: string) => void = () => {},
+  opts: { skipUpdatedSince?: number } = {},
+): Promise<ScanStatus> {
   if (g.__scan?.running) return g.__scan;
   const list = await getStockList();
   const codes = list
     .filter((s) => set === "ALL" || (set === "HOSE" ? s.floor === "HOSE" : s.indexCode === "VN30"))
     .map((s) => s.code);
-  const st: ScanStatus = { running: true, set, total: codes.length, done: 0, failed: 0, startedAt: Date.now() };
+  const since = opts.skipUpdatedSince;
+  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since).map((r) => r.code)) : new Set<string>();
+  const todo = codes.filter((c) => !fresh.has(c));
+  const st: ScanStatus = { running: true, set, total: codes.length, done: codes.length - todo.length, skipped: codes.length - todo.length, failed: 0, startedAt: Date.now() };
+  if (fresh.size) log(`resuming: ${fresh.size} already fresh, ${todo.length} to go`);
   g.__scan = st;
 
   let next = 0;
   const worker = async () => {
-    while (next < codes.length) {
-      const code = codes[next++];
+    while (next < todo.length) {
+      const code = todo[next++];
       st.current = code;
       try {
         const b = await getStockBundle(code, { lite: true });
