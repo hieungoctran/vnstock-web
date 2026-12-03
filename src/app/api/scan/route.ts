@@ -4,7 +4,8 @@ import { runScan, scanStatus, type ScanSet } from "@/lib/scan";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return Response.json(scanStatus());
+  // volume: where Railway mounted persistent storage (null = none, so scores are lost on each deploy)
+  return Response.json({ ...scanStatus(), volume: process.env.RAILWAY_VOLUME_MOUNT_PATH ?? null });
 }
 
 export async function POST(req: Request) {
