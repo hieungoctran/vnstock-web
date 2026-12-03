@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import PriceChart from "@/components/PriceChart";
 import SeriesChart from "@/components/SeriesChart";
 import Tabs from "@/components/Tabs";
-import { Panel, ScoreBar, SignalBadge, Stat, tone, ZoneBadge } from "@/components/ui";
+import { Gauge, Panel, SCORE_SEGMENTS, SignalBadge, Stat, tone, ZONE_SEGMENTS, ZoneBadge } from "@/components/ui";
 import zoneStats from "@/data/zone-backtest.json";
 import { ZONE_NOTE, type ZoneResult } from "@/lib/scoring/zone";
 import { analyze, type Analysis } from "@/lib/analyze";
@@ -91,14 +91,19 @@ function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
 
 function ZoneCard({ z }: { z: ZoneResult }) {
   return (
-    <div className="w-full rounded-xl border border-line bg-panel p-4 sm:w-64">
-      <div className="text-xs text-mute">Vùng giá · đáy / đỉnh</div>
-      <div className="mt-2 flex items-center justify-between">
-        <ZoneBadge zone={z.zone} size="lg" />
-        <span className="num text-2xl font-bold text-ink">{z.extremity > 0 ? "+" : ""}{z.extremity}</span>
-      </div>
-      <div className="mt-3"><ZoneBar value={z.extremity} /></div>
-      <div className="mt-2 text-[11px] text-mute">{ZONE_NOTE[z.zone]}</div>
+    <GaugeCard title="Vùng giá · đáy / đỉnh" badge={<ZoneBadge zone={z.zone} />} note={ZONE_NOTE[z.zone]}>
+      <Gauge value={z.extremity} segments={ZONE_SEGMENTS} label="Vùng giá" minLabel="Đáy" maxLabel="Đỉnh" />
+    </GaugeCard>
+  );
+}
+
+function GaugeCard({ title, badge, note, children }: { title: string; badge: React.ReactNode; note: string; children: React.ReactNode }) {
+  return (
+    <div className="flex w-full flex-col items-center rounded-xl border border-line bg-panel px-4 pb-3 pt-3 sm:w-56">
+      <div className="w-full text-xs text-mute">{title}</div>
+      <div className="mt-1 w-full max-w-[190px]">{children}</div>
+      <div className="-mt-0.5">{badge}</div>
+      <div className="mt-1.5 text-center text-[11px] leading-snug text-mute">{note}</div>
     </div>
   );
 }
@@ -117,15 +122,9 @@ function ZoneBar({ value }: { value: number }) {
 
 function VerdictCard({ title, r }: { title: string; r: ScoreResult }) {
   return (
-    <div className="w-full rounded-xl border border-line bg-panel p-4 sm:w-64">
-      <div className="text-xs text-mute">{title}</div>
-      <div className="mt-2 flex items-center justify-between">
-        <SignalBadge signal={r.signal} size="lg" />
-        <span className={`num text-2xl font-bold ${tone(r.score)}`}>{r.score > 0 ? "+" : ""}{r.score}</span>
-      </div>
-      <div className="mt-3"><ScoreBar score={r.score} /></div>
-      <div className="mt-2 text-[11px] text-mute">Độ phủ dữ liệu {Math.round(r.coverage * 100)}%</div>
-    </div>
+    <GaugeCard title={title} badge={<SignalBadge signal={r.signal} />} note={`Độ phủ dữ liệu ${Math.round(r.coverage * 100)}%`}>
+      <Gauge value={r.score} segments={SCORE_SEGMENTS} label={title} />
+    </GaugeCard>
   );
 }
 

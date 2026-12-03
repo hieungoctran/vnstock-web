@@ -71,3 +71,67 @@ export function ZoneBadge({ zone, size = "md" }: { zone: string | null | undefin
     </span>
   );
 }
+
+export type GaugeSegment = { from: number; to: number; color: string };
+
+/** Signal scores: SELL ≤ −40 < HOLD < +40 ≤ BUY. */
+export const SCORE_SEGMENTS: GaugeSegment[] = [
+  { from: -100, to: -40, color: "var(--color-down)" },
+  { from: -40, to: 40, color: "var(--color-ref)" },
+  { from: 40, to: 100, color: "var(--color-up)" },
+];
+/** Price zone: bottom (green, a buying area) ≤ −50 < neutral < +50 ≤ top (red). */
+export const ZONE_SEGMENTS: GaugeSegment[] = [
+  { from: -100, to: -50, color: "var(--color-up)" },
+  { from: -50, to: 50, color: "var(--color-mute)" },
+  { from: 50, to: 100, color: "var(--color-down)" },
+];
+
+/**
+ * Semicircle gauge with a needle, for values −100…+100.
+ * The segment the needle is in is drawn solid, the others faded.
+ */
+export function Gauge({ value, segments, label, minLabel = "−100", maxLabel = "+100" }: {
+  value: number; segments: GaugeSegment[]; label?: string; minLabel?: string; maxLabel?: string;
+}) {
+  const v = Math.max(-100, Math.min(100, value));
+  const cx = 100, cy = 92, r = 76, sw = 13;
+  // −100 → 180° (left), +100 → 0° (right)
+  const pt = (x: number, rad = r) => {
+    const a = Math.PI * (1 - (x + 100) / 200);
+    return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)] as const;
+  };
+  const arc = (from: number, to: number) => {
+    const [x1, y1] = pt(from), [x2, y2] = pt(to);
+    return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  };
+  // boundary values belong to the outer segment (score +40 is BUY, zone +50 is a top), as in the badges
+  const active = (v >= 0 ? [...segments].reverse().find((s) => v >= s.from) : segments.find((s) => v <= s.to)) ?? segments[0];
+  const GAP = 1.6; // value units between segments
+  const deg = ((v + 100) / 200) * 180;
+  return (
+    <svg viewBox="0 0 200 124" className="w-full" role="img" aria-label={`${label ?? "Điểm"}: ${value}`}>
+      {/* track */}
+      <path d={arc(-100, 100)} fill="none" stroke="var(--color-panel-2)" strokeWidth={sw} strokeLinecap="round" />
+      {segments.map((s, i) => (
+        <path key={i} d={arc(s.from + (i ? GAP : 0), s.to - (i < segments.length - 1 ? GAP : 0))} fill="none" stroke={s.color}
+          strokeWidth={sw} strokeLinecap={i === 0 || i === segments.length - 1 ? "round" : "butt"} opacity={s === active ? 0.95 : 0.22} />
+      ))}
+      {/* threshold ticks */}
+      {segments.slice(1).map((s, i) => {
+        const [x1, y1] = pt(s.from, r - sw / 2 - 3), [x2, y2] = pt(s.from, r - sw / 2 - 9);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-mute)" strokeWidth={1.2} opacity={0.6} />;
+      })}
+      {/* needle: drawn pointing left, then rotated */}
+      <g style={{ transform: `rotate(${deg}deg)`, transformOrigin: `${cx}px ${cy}px`, transition: "transform 700ms cubic-bezier(.2,.8,.2,1)" }}>
+        <path d={`M ${cx - r + 14} ${cy} L ${cx} ${cy - 3.2} L ${cx + 9} ${cy} L ${cx} ${cy + 3.2} Z`} fill="var(--color-ink)" />
+      </g>
+      <circle cx={cx} cy={cy} r={6} fill="var(--color-panel)" stroke="var(--color-ink)" strokeWidth={2.5} />
+      <text x={cx - r} y={cy + 17} textAnchor="middle" fontSize={9} fill="var(--color-mute)">{minLabel}</text>
+      <text x={cx + r} y={cy + 17} textAnchor="middle" fontSize={9} fill="var(--color-mute)">{maxLabel}</text>
+      <text x={cx} y={cy + 29} textAnchor="middle" fontSize={22} fontWeight={700} fill={active.color} className="num">
+        {value > 0 ? "+" : ""}{value}
+      </text>
+    </svg>
+  );
+}
