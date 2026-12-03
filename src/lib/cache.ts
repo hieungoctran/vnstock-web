@@ -1,0 +1,125 @@
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+
+const DB_PATH = process.env.VNSTOCK_DB ?? path.join(process.cwd(), "data", "cache.db");
+
+let db: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (db) return db;
+  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+  db = new DatabaseSync(DB_PATH);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS kv (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      expires INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS scores (
+      code TEXT PRIMARY KEY,
+      floor TEXT,
+      name TEXT,
+      industry TEXT,
+      close REAL,
+      change_pct REAL,
+      avg_value REAL,
+      short_score REAL,
+      short_signal TEXT,
+      long_score REAL,
+      long_signal TEXT,
+      pe REAL,
+      pb REAL,
+      roe REAL,
+      updated_at INTEGER
+    );
+  `);
+  return db;
+}
+
+const inflight = new Map<string, Promise<unknown>>();
+
+// Values are stored gzip-compressed (JSON is ~6x smaller), so the database fits a small hosted volume.
+// Rows written by older versions are plain JSON text and are still read.
+const encode = (v: unknown) => zlib.gzipSync(JSON.stringify(v));
+function decode<T>(raw: string | Uint8Array): T {
+  return JSON.parse(typeof raw === "string" ? raw : zlib.gunzipSync(raw).toString("utf8")) as T;
+}
+
+/** Delete cache rows that expired more than `graceDays` ago (kept that long as fallback when a source is down). */
+export function purgeExpired(graceDays = 7): number {
+  const r = getDb().prepare("DELETE FROM kv WHERE expires < ?").run(Date.now() - graceDays * 86400e3);
+  return Number(r.changes);
+}
+
+/** Return cached JSON for key, or compute it with fn and store it for ttlSec. */
+export async function cached<T>(key: string, ttlSec: number, fn: () => Promise<T>): Promise<T> {
+  const d = getDb();
+  const row = d.prepare("SELECT value, expires FROM kv WHERE key = ?").get(key) as
+    | { value: string | Uint8Array; expires: number }
+    | undefined;
+  const now = Date.now();
+  if (row && row.expires > now) return decode<T>(row.value);
+
+  const pending = inflight.get(key);
+  if (pending) return pending as Promise<T>;
+
+  const p = (async () => {
+    try {
+      const value = await fn();
+      d.prepare("INSERT OR REPLACE INTO kv (key, value, expires) VALUES (?, ?, ?)").run(
+        key,
+        encode(value),
+        now + ttlSec * 1000,
+      );
+      return value;
+    } catch (e) {
+      // Serve stale data rather than failing when the upstream is down.
+      if (row) return decode<T>(row.value);
+      throw e;
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+  inflight.set(key, p);
+  return p;
+}
+
+export interface ScoreRow {
+  code: string;
+  floor: string;
+  name: string;
+  industry: string | null;
+  close: number;
+  change_pct: number;
+  avg_value: number;
+  short_score: number;
+  short_signal: string;
+  long_score: number;
+  long_signal: string;
+  pe: number | null;
+  pb: number | null;
+  roe: number | null;
+  updated_at: number;
+}
+
+export function saveScore(r: ScoreRow) {
+  getDb()
+    .prepare(
+      `INSERT OR REPLACE INTO scores
+       (code, floor, name, industry, close, change_pct, avg_value, short_score, short_signal,
+        long_score, long_signal, pe, pb, roe, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    )
+    .run(
+      r.code, r.floor, r.name, r.industry, r.close, r.change_pct, r.avg_value, r.short_score,
+      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.updated_at,
+    );
+}
+
+export function listScores(): ScoreRow[] {
+  return getDb().prepare("SELECT * FROM scores").all() as unknown as ScoreRow[];
+}
