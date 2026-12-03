@@ -137,3 +137,17 @@ export async function getEvents(code: string, size = 30): Promise<EventItem[]> {
     disclosureDate: r.disclosureDate, effectiveDate: r.effectiveDate, actualDate: r.actualDate,
   }));
 }
+
+/** Raw row of /v4/derivatives: futures (derType FU) and covered warrants (derType CW). */
+export interface DerivativeRaw {
+  code: string; derType: "FU" | "CW"; name: string; floor: string; status: string;
+  underlyingAsset: string; underlyingType: string; multiplier: number; openInterest: number;
+  expiryDate?: string; lastTradingDate?: string; firstTradingDate?: string;
+  issuer?: string; issuerName?: string; exercisePrice?: number; exerciseRatio?: string; cwType?: string; period?: number;
+  listedQtty?: number;
+}
+
+export async function getDerivatives(derType: "FU" | "CW"): Promise<DerivativeRaw[]> {
+  const j = await fetchJson<Page<DerivativeRaw>>(`${FINFO}/derivatives?q=derType:${derType}~status:LISTED&size=2000`);
+  return j.data ?? [];
+}

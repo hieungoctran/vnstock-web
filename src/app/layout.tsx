@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <nav className="flex gap-4 text-sm text-mute">
               <Link href="/" className="hover:text-ink">Thị trường</Link>
               <Link href="/bo-loc" className="hover:text-ink">Bộ lọc</Link>
+              <Link href="/phai-sinh" className="hover:text-ink">Phái sinh</Link>
               <Link href="/tin-tuc" className="hover:text-ink">Tin tức</Link>
             </nav>
             <div className="ml-auto w-full max-w-sm"><SearchBox /></div>
