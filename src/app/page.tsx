@@ -54,11 +54,11 @@ export default async function Home() {
         {scores.length === 0 ? (
           <p className="mt-4 text-sm text-mute">Chưa có dữ liệu xếp hạng. Chạy quét trên máy chủ để bắt đầu, hoặc tìm một mã ở ô tìm kiếm phía trên.</p>
         ) : (
-          <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-2">
-            <TopList title="Ngắn hạn: BUY mạnh nhất" rows={top(liquid, "short_score", 1, "BUY")} k="short_score" names={companies} scanning={scanning} />
-            <TopList title="Ngắn hạn: SELL mạnh nhất" rows={top(liquid, "short_score", -1, "SELL")} k="short_score" names={companies} scanning={scanning} />
-            <TopList title="Dài hạn: BUY mạnh nhất" rows={top(liquid, "long_score", 1, "BUY")} k="long_score" names={companies} scanning={scanning} />
-            <TopList title="Dài hạn: SELL mạnh nhất" rows={top(liquid, "long_score", -1, "SELL")} k="long_score" names={companies} scanning={scanning} />
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <TopList horizon="Ngắn hạn" note="1–4 tuần" signal="BUY" rows={top(liquid, "short_score", 1, "BUY")} k="short_score" names={companies} scanning={scanning} />
+            <TopList horizon="Ngắn hạn" note="1–4 tuần" signal="SELL" rows={top(liquid, "short_score", -1, "SELL")} k="short_score" names={companies} scanning={scanning} />
+            <TopList horizon="Dài hạn" note="6–12 tháng" signal="BUY" rows={top(liquid, "long_score", 1, "BUY")} k="long_score" names={companies} scanning={scanning} />
+            <TopList horizon="Dài hạn" note="6–12 tháng" signal="SELL" rows={top(liquid, "long_score", -1, "SELL")} k="long_score" names={companies} scanning={scanning} />
           </div>
         )}
         {scores.length > 0 && <p className="mt-4 text-xs text-mute">Chỉ tính mã có giá trị giao dịch TB 20 phiên ≥ {ty(MIN_LIQ, 0)}.</p>}
@@ -71,11 +71,32 @@ export default async function Home() {
   );
 }
 
-function TopList({ title, rows, k, names, scanning }: { title: string; rows: ScoreRow[]; k: "short_score" | "long_score"; names: Map<string, string>; scanning: boolean }) {
+function TrendIcon({ up }: { up: boolean }) {
   return (
-    <div className="min-w-0">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-mute">{title}</h4>
-      {rows.length === 0 ? <p className="text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Không có mã nào."}</p> : (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {up ? <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></> : <><path d="M3 7l6 6 4-4 8 8" /><path d="M15 17h6v-6" /></>}
+    </svg>
+  );
+}
+
+function TopList({ horizon, note, signal, rows, k, names, scanning }: {
+  horizon: string; note: string; signal: "BUY" | "SELL"; rows: ScoreRow[]; k: "short_score" | "long_score"; names: Map<string, string>; scanning: boolean;
+}) {
+  const buy = signal === "BUY";
+  return (
+    <section className={`min-w-0 rounded-xl border bg-panel-2/40 p-4 ${buy ? "border-up/25" : "border-down/25"}`}>
+      <header className="mb-3 flex items-center justify-between gap-3 border-b border-line/60 pb-3">
+        <div className="min-w-0">
+          <div className="text-[11px] uppercase tracking-wider text-mute">{horizon} · {note}</div>
+          <h4 className="mt-0.5 text-base font-semibold">
+            <span className={buy ? "text-up" : "text-down"}>{signal}</span> mạnh nhất
+          </h4>
+        </div>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${buy ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>
+          <TrendIcon up={buy} />
+        </span>
+      </header>
+      {rows.length === 0 ? <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Không có mã nào."}</p> : (
         <table className="w-full table-fixed text-sm">
           <colgroup><col className="w-12" /><col /><col className="w-16" /><col className="w-16" /><col className="w-12" /></colgroup>
           <thead className="text-left text-[11px] text-mute">
@@ -99,6 +120,6 @@ function TopList({ title, rows, k, names, scanning }: { title: string; rows: Sco
           </tbody>
         </table>
       )}
-    </div>
+    </section>
   );
 }
