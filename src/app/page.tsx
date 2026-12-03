@@ -31,13 +31,14 @@ export default async function Home() {
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
-  // confirmed bottoms first (deepest first), then tops (confirmed first, highest first)
+  // confirmed bottoms, then unconfirmed bottoms (deepest first), then tops (confirmed first, highest first)
   const zoneRank = (r: ScoreRow) => (r.zone === "BUY_ZONE" ? 0 : r.zone === "SELL_ZONE" ? 1 : 2);
   const ZONE_MAX = 12; // per group, strongest first
   const bottoms = liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0)).slice(0, ZONE_MAX);
+  const watch = liquid.filter((s) => s.zone === "NEAR_BOTTOM").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0)).slice(0, ZONE_MAX);
   const tops = liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP")
     .sort((a, b) => zoneRank(a) - zoneRank(b) || (b.zone_score ?? 0) - (a.zone_score ?? 0)).slice(0, ZONE_MAX);
-  const zoneRows: ZoneRow[] = [...bottoms, ...tops]
+  const zoneRows: ZoneRow[] = [...bottoms, ...watch, ...tops]
     .map((s) => ({
       code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct,
       zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score,
@@ -65,7 +66,7 @@ export default async function Home() {
 
       <Panel title="Vùng tiềm năng hằng ngày" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
-          Mã thanh khoản tốt đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b> hoặc <b className="text-down">gần vùng đỉnh</b>, cập nhật mỗi ngày sau phiên.
+          Mã thanh khoản tốt đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, <b className="text-up/70">gần đáy nhưng chưa xác nhận</b> (chỉ nên theo dõi) hoặc <b className="text-down">gần vùng đỉnh</b>, cập nhật mỗi ngày sau phiên.
           Kiểm chứng 2022–2026: sau khi vào vùng mua, giá tăng sau 20 phiên {pf(zs.up20, 0)} số lần (LN TB {pf(zs.avg20, 1, true)}), so với {pf(zb.up20, 0)} ({pf(zb.avg20, 1, true)}) nếu mua ngày bất kỳ.
           Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm.
         </p>

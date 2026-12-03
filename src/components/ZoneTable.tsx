@@ -12,21 +12,26 @@ export interface ZoneRow {
 
 const FILTERS = [
   { k: "ALL", label: "Tất cả" },
-  { k: "BOTTOM", label: "Vùng mua" },
+  { k: "BUY", label: "Vùng mua" },
+  { k: "WATCH", label: "Gần đáy · chờ xác nhận" },
   { k: "TOP", label: "Gần đỉnh / vùng bán" },
 ] as const;
+type Group = Exclude<(typeof FILTERS)[number]["k"], "ALL">;
 
-const isBottom = (z: string) => z === "BUY_ZONE";
+const groupOf = (z: string): Group => (z === "BUY_ZONE" ? "BUY" : z === "NEAR_BOTTOM" ? "WATCH" : "TOP");
+const TONE: Record<Group, string> = { BUY: "text-up", WATCH: "text-up/60", TOP: "text-down" };
 const ACTION: Record<string, string> = {
   BUY_ZONE: "Cân nhắc mua",
+  NEAR_BOTTOM: "Theo dõi, chưa mua",
   SELL_ZONE: "Cân nhắc chốt lời",
   NEAR_TOP: "Không mua đuổi",
 };
 
 export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scanning: boolean }) {
   const [f, setF] = useState<(typeof FILTERS)[number]["k"]>("ALL");
-  const counts = { ALL: rows.length, BOTTOM: rows.filter((r) => isBottom(r.zone)).length, TOP: rows.filter((r) => !isBottom(r.zone)).length };
-  const view = rows.filter((r) => f === "ALL" || (f === "BOTTOM") === isBottom(r.zone));
+  const counts: Record<string, number> = { ALL: rows.length, BUY: 0, WATCH: 0, TOP: 0 };
+  for (const r of rows) counts[groupOf(r.zone)]++;
+  const view = rows.filter((r) => f === "ALL" || groupOf(r.zone) === f);
 
   return (
     <div className="space-y-3">
@@ -63,9 +68,9 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
                   <td className="num text-right">{nf(r.close)}</td>
                   <td className={`num text-right text-xs ${tone(r.changePct)}`}>{pf(r.changePct, 1, true)}</td>
                   <td className="pl-4"><ZoneBadge zone={r.zone} size="sm" /></td>
-                  <td className={`num text-right font-semibold ${isBottom(r.zone) ? "text-up" : "text-down"}`}>{r.zoneScore}</td>
+                  <td className={`num text-right font-semibold ${TONE[groupOf(r.zone)]}`}>{r.zoneScore}</td>
                   <td className={`num text-right ${tone(r.longScore)}`}>{r.longScore}</td>
-                  <td className={`pl-4 text-xs ${isBottom(r.zone) ? "text-up" : "text-down"}`}>{ACTION[r.zone] ?? ""}</td>
+                  <td className={`pl-4 text-xs ${groupOf(r.zone) === "WATCH" ? "text-mute" : TONE[groupOf(r.zone)]}`}>{ACTION[r.zone] ?? ""}</td>
                 </tr>
               ))}
             </tbody>
