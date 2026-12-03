@@ -102,7 +102,7 @@ function GaugeCard({ title, badge, note, children }: { title: string; badge: Rea
     <div className="flex w-full flex-col items-center rounded-xl border border-line bg-panel px-4 pb-3 pt-3 sm:w-56">
       <div className="w-full text-xs text-mute">{title}</div>
       <div className="mt-1 w-full max-w-[190px]">{children}</div>
-      <div className="-mt-0.5">{badge}</div>
+      <div className="mt-2">{badge}</div>
       <div className="mt-1.5 text-center text-[11px] leading-snug text-mute">{note}</div>
     </div>
   );

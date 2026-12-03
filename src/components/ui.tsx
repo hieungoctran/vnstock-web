@@ -6,7 +6,7 @@ export function SignalBadge({ signal, size = "md" }: { signal: Signal | string; 
     SELL: "bg-down/15 text-down border-down/40",
     HOLD: "bg-ref/10 text-ref border-ref/40",
   };
-  const label: Record<string, string> = { BUY: "MUA", SELL: "BÁN", HOLD: "THEO DÕI" };
+  const label: Record<string, string> = { BUY: "Mua", SELL: "Bán", HOLD: "Theo dõi" };
   const pad = size === "lg" ? "px-3 py-1 text-base" : size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-xs";
   return (
     <span className={`inline-flex items-center gap-1 rounded-md border font-semibold ${pad} ${map[signal] ?? ""}`}>
@@ -130,7 +130,7 @@ export function Gauge({ value, segments, label, minLabel = "−100", maxLabel = 
       <text x={cx - r} y={cy + 17} textAnchor="middle" fontSize={9} fill="var(--color-mute)">{minLabel}</text>
       <text x={cx + r} y={cy + 17} textAnchor="middle" fontSize={9} fill="var(--color-mute)">{maxLabel}</text>
       <text x={cx} y={cy + 29} textAnchor="middle" fontSize={22} fontWeight={700} fill={active.color} className="num">
-        {value > 0 ? "+" : ""}{value}
+        {value}
       </text>
     </svg>
   );
