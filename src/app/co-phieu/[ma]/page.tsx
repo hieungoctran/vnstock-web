@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import PriceChart from "@/components/PriceChart";
 import SeriesChart from "@/components/SeriesChart";
 import Tabs from "@/components/Tabs";
-import { Panel, ScoreBar, SignalBadge, Stat, tone } from "@/components/ui";
+import { Panel, ScoreBar, SignalBadge, Stat, tone, ZoneBadge } from "@/components/ui";
+import zoneStats from "@/data/zone-backtest.json";
+import { ZONE_NOTE, type ZoneResult } from "@/lib/scoring/zone";
 import { analyze, type Analysis } from "@/lib/analyze";
 import { dmy, nf, pf, ty } from "@/lib/format";
 import { atr, bollinger, macd, rsi, sma } from "@/lib/indicators";
@@ -77,11 +79,38 @@ function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
         )}
       </div>
       {a && (
-        <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
+        <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-3">
           <VerdictCard title="Ngắn hạn · 1–4 tuần" r={a.short} />
           <VerdictCard title="Dài hạn · 6–12 tháng+" r={a.long} />
+          <ZoneCard z={a.zone} />
         </div>
       )}
+    </div>
+  );
+}
+
+function ZoneCard({ z }: { z: ZoneResult }) {
+  return (
+    <div className="w-full rounded-xl border border-line bg-panel p-4 sm:w-64">
+      <div className="text-xs text-mute">Vùng giá · đáy / đỉnh</div>
+      <div className="mt-2 flex items-center justify-between">
+        <ZoneBadge zone={z.zone} size="lg" />
+        <span className="num text-2xl font-bold text-ink">{z.extremity > 0 ? "+" : ""}{z.extremity}</span>
+      </div>
+      <div className="mt-3"><ZoneBar value={z.extremity} /></div>
+      <div className="mt-2 text-[11px] text-mute">{ZONE_NOTE[z.zone]}</div>
+    </div>
+  );
+}
+
+/** -100 (bottom, green) .. +100 (top, red) with the threshold marks. */
+function ZoneBar({ value }: { value: number }) {
+  const x = (Math.max(-100, Math.min(100, value)) + 100) / 2;
+  return (
+    <div className="relative h-2 rounded bg-gradient-to-r from-up/70 via-panel-2 to-down/70">
+      <span className="absolute inset-y-0 left-1/4 w-px bg-bg/80" />
+      <span className="absolute inset-y-0 left-3/4 w-px bg-bg/80" />
+      <span className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded bg-ink shadow" style={{ left: `${x}%` }} />
     </div>
   );
 }
@@ -134,7 +163,8 @@ function KeyStats({ b }: { b: StockBundle }) {
   );
 }
 
-function CriteriaTable({ r }: { r: ScoreResult }) {
+/** `neutral`: points are a position (low/high), not good/bad, so they are not coloured red/green. */
+function CriteriaTable({ r, neutral = false }: { r: ScoreResult; neutral?: boolean }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -146,7 +176,7 @@ function CriteriaTable({ r }: { r: ScoreResult }) {
             <tr key={c.name} className="border-t border-line/60 align-top">
               <td className="py-2 pr-2"><div className="text-[11px] text-mute">{c.group}</div>{c.name}</td>
               <td className="num py-2 pr-2 whitespace-nowrap">{c.value}</td>
-              <td className={`num py-2 pr-2 text-right font-semibold whitespace-nowrap ${tone(c.points)}`}>{c.points > 0 ? "+" : ""}{c.points}<span className="font-normal text-mute">/{c.max}</span></td>
+              <td className={`num py-2 pr-2 text-right font-semibold whitespace-nowrap ${neutral ? "text-ink" : tone(c.points)}`}>{c.points > 0 ? "+" : ""}{c.points}<span className="font-normal text-mute">/{c.max}</span></td>
               <td className="py-2 text-mute">{c.reason}</td>
             </tr>
           ))}
@@ -186,6 +216,8 @@ function BacktestTable({ stats }: { stats: BacktestStats[] }) {
 function Verdict({ a }: { a: Analysis }) {
   const p = a.plan;
   return (
+    <div className="space-y-5">
+    <ZonePanel z={a.zone} />
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-5">
         <Panel title="Ngắn hạn (1–4 tuần): chấm điểm kỹ thuật" right={<SignalBadge signal={a.short.signal} />}>
@@ -226,6 +258,76 @@ function Verdict({ a }: { a: Analysis }) {
         </Panel>
       </div>
     </div>
+    </div>
+  );
+}
+
+const ZONE_ROWS: [string, string][] = [
+  ["BUY_ZONE", "Vùng mua (đáy đã xác nhận)"],
+  ["NEAR_BOTTOM", "Gần đáy (chưa xác nhận)"],
+  ["SELL_ZONE", "Vùng bán (đỉnh đã xác nhận)"],
+  ["NEAR_TOP", "Gần đỉnh (chưa xác nhận)"],
+];
+
+function ZonePanel({ z }: { z: ZoneResult }) {
+  const S = zoneStats as unknown as { generatedAt: string; stocks: number; baseline: { up20: number; avg20: number; up60: number; avg60: number }; zones: Record<string, { events: number; up20: number; avg20: number; up60: number; avg60: number } | null> };
+  const trendLabel = { UP: "Xu hướng tăng (giá & MA50 trên MA200)", DOWN: "Xu hướng giảm (giá & MA50 dưới MA200)", SIDEWAYS: "Đi ngang / chưa rõ xu hướng" }[z.trend];
+  return (
+    <Panel title="Vùng giá: có nên mua / bán lúc này?" right={<ZoneBadge zone={z.zone} />}>
+      <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+        <div className="space-y-4">
+          <div className="rounded-lg border border-line bg-panel-2/40 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <ZoneBadge zone={z.zone} size="lg" />
+              <span className="text-sm text-mute">{trendLabel}</span>
+            </div>
+            <p className="mt-2 text-sm">{z.advice}</p>
+            {z.confirmations.length > 0 && (
+              <ul className="mt-2 list-disc pl-5 text-xs text-mute">{z.confirmations.map((c) => <li key={c}>{c}</li>)}</ul>
+            )}
+            <div className="mt-3"><ZoneBar value={z.extremity} /></div>
+            <div className="mt-1 flex justify-between text-[10px] text-mute"><span>−100 · đáy</span><span>trung tính</span><span>đỉnh · +100</span></div>
+          </div>
+          <CriteriaTable neutral r={{ score: z.extremity, signal: "HOLD", criteria: z.criteria, coverage: 1 }} />
+          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy, ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot;.</p>
+        </div>
+        <div>
+          <h4 className="mb-2 text-sm font-semibold">Kiểm chứng trên toàn thị trường</h4>
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] text-mute">
+              <tr><th className="py-1 font-normal">Trạng thái</th><th className="text-right font-normal">Số lần</th><th className="text-right font-normal">Tăng sau 20 phiên</th><th className="text-right font-normal">LN TB 20p</th><th className="text-right font-normal">LN TB 60p</th></tr>
+            </thead>
+            <tbody>
+              {ZONE_ROWS.map(([k, label]) => {
+                const s = S.zones[k];
+                if (!s) return null;
+                return (
+                  <tr key={k} className={`border-t border-line/60 ${z.zone === k ? "bg-accent/10" : ""}`}>
+                    <td className="py-1.5">{label}</td>
+                    <td className="num text-right text-mute">{nf(s.events, 0)}</td>
+                    <td className={`num text-right ${s.up20 >= 0.55 ? "text-up" : s.up20 < 0.47 ? "text-down" : ""}`}>{pf(s.up20, 0)}</td>
+                    <td className={`num text-right ${tone(s.avg20)}`}>{pf(s.avg20, 1, true)}</td>
+                    <td className={`num text-right ${tone(s.avg60)}`}>{pf(s.avg60, 1, true)}</td>
+                  </tr>
+                );
+              })}
+              <tr className="border-t border-line/60 text-mute">
+                <td className="py-1.5">Mua bất kỳ ngày nào (đối chứng)</td><td />
+                <td className="num text-right">{pf(S.baseline.up20, 0)}</td>
+                <td className="num text-right">{pf(S.baseline.avg20, 1, true)}</td>
+                <td className="num text-right">{pf(S.baseline.avg60, 1, true)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs leading-relaxed text-mute">
+            Chạy lại đúng luật này trên {nf(S.stocks, 0)} mã (thanh khoản ≥ 5 tỷ/phiên), dữ liệu ~2022–2026, cập nhật {dmy(S.generatedAt)}.
+            <b className="text-ink"> Vùng mua đã xác nhận</b> cho kết quả tốt hơn rõ rệt so với mua ngẫu nhiên; vùng gần đáy chưa xác nhận chỉ nhỉnh hơn một chút, nên cần chờ xác nhận.
+            <b className="text-ink"> Vùng đỉnh</b> dự báo giảm giá kém: nên hiểu là &quot;đừng mua đuổi&quot; hơn là &quot;chắc chắn sẽ giảm&quot;.
+            Năm 2023 vùng mua kém hơn thị trường ở mốc 20 phiên; quá khứ không đảm bảo tương lai.
+          </p>
+        </div>
+      </div>
+    </Panel>
   );
 }
 

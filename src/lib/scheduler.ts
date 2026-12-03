@@ -36,7 +36,8 @@ async function tick() {
 
     const total = (await getStockList()).length;
     const cutoff = lastCloseCutoff();
-    const fresh = listScores().filter((r) => r.updated_at >= cutoff).length;
+    // rows without a zone come from an older version: rescan them too
+    const fresh = listScores().filter((r) => r.updated_at >= cutoff && r.zone != null).length;
     if (total > 0 && fresh < total * 0.9) {
       console.log(`[scheduler] ${fresh}/${total} stocks scored since ${new Date(cutoff).toISOString()}, scanning the rest`);
       const t = Date.now();

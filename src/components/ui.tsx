@@ -50,3 +50,24 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
 }
 
 export const tone = (x: number) => (x > 0 ? "text-up" : x < 0 ? "text-down" : "text-ref");
+
+const ZONE_STYLE: Record<string, { label: string; cls: string; dot: string }> = {
+  BUY_ZONE: { label: "Vùng mua", cls: "border-up/50 bg-up/15 text-up", dot: "bg-up" },
+  NEAR_BOTTOM: { label: "Gần đáy", cls: "border-up/30 bg-up/5 text-up/90", dot: "bg-up/60" },
+  RISKY_BOTTOM: { label: "Giảm sâu", cls: "border-ref/40 bg-ref/10 text-ref", dot: "bg-ref" },
+  SELL_ZONE: { label: "Vùng bán", cls: "border-down/50 bg-down/15 text-down", dot: "bg-down" },
+  NEAR_TOP: { label: "Gần đỉnh", cls: "border-down/30 bg-down/5 text-down/90", dot: "bg-down/60" },
+  NEUTRAL: { label: "Trung tính", cls: "border-line bg-panel-2 text-mute", dot: "bg-mute" },
+};
+
+/** Price zone (bottom / top / neutral) badge. */
+export function ZoneBadge({ zone, size = "md" }: { zone: string | null | undefined; size?: "sm" | "md" | "lg" }) {
+  if (!zone) return <span className="text-mute">—</span>;
+  const s = ZONE_STYLE[zone] ?? ZONE_STYLE.NEUTRAL;
+  const sz = size === "lg" ? "px-3 py-1 text-sm" : size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs";
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border font-semibold ${s.cls} ${sz}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />{s.label}
+    </span>
+  );
+}

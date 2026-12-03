@@ -29,7 +29,7 @@ export function persistScore(b: StockBundle, a: Analysis) {
     industry: b.info.industry ?? null, close: a.close, change_pct: a.changePct, avg_value: a.avgValue20 || 0,
     short_score: a.short.score, short_signal: a.short.signal, long_score: a.long.score, long_signal: a.long.signal,
     pe: b.ratios.PRICE_TO_EARNINGS?.value ?? null, pb: b.ratios.PRICE_TO_BOOK?.value ?? null,
-    roe: b.ratios.ROAE_TR_AVG5Q?.value ?? null, updated_at: Date.now(),
+    roe: b.ratios.ROAE_TR_AVG5Q?.value ?? null, zone: a.zone.zone, zone_score: a.zone.extremity, updated_at: Date.now(),
   });
 }
 
@@ -48,7 +48,7 @@ export async function runScan(
     .filter((s) => set === "ALL" || (set === "HOSE" ? s.floor === "HOSE" : s.indexCode === "VN30"))
     .map((s) => s.code);
   const since = opts.skipUpdatedSince;
-  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since).map((r) => r.code)) : new Set<string>();
+  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since && r.zone != null).map((r) => r.code)) : new Set<string>();
   const todo = codes.filter((c) => !fresh.has(c));
   const st: ScanStatus = { running: true, set, total: codes.length, done: codes.length - todo.length, skipped: codes.length - todo.length, failed: 0, startedAt: Date.now() };
   if (fresh.size) log(`resuming: ${fresh.size} already fresh, ${todo.length} to go`);

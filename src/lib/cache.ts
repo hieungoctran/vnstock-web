@@ -37,6 +37,10 @@ export function getDb(): DatabaseSync {
       updated_at INTEGER
     );
   `);
+  // columns added later
+  const cols = new Set((db.prepare("PRAGMA table_info(scores)").all() as { name: string }[]).map((c) => c.name));
+  if (!cols.has("zone")) db.exec("ALTER TABLE scores ADD COLUMN zone TEXT");
+  if (!cols.has("zone_score")) db.exec("ALTER TABLE scores ADD COLUMN zone_score REAL");
   return db;
 }
 
@@ -103,6 +107,9 @@ export interface ScoreRow {
   pe: number | null;
   pb: number | null;
   roe: number | null;
+  /// price zone, see scoring/zone.ts (null for rows scored before zones existed)
+  zone: string | null;
+  zone_score: number | null;
   updated_at: number;
 }
 
@@ -111,12 +118,12 @@ export function saveScore(r: ScoreRow) {
     .prepare(
       `INSERT OR REPLACE INTO scores
        (code, floor, name, industry, close, change_pct, avg_value, short_score, short_signal,
-        long_score, long_signal, pe, pb, roe, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        long_score, long_signal, pe, pb, roe, zone, zone_score, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       r.code, r.floor, r.name, r.industry, r.close, r.change_pct, r.avg_value, r.short_score,
-      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.updated_at,
+      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.updated_at,
     );
 }
 
