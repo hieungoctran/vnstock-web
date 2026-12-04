@@ -130,3 +130,13 @@ export function saveScore(r: ScoreRow) {
 export function listScores(): ScoreRow[] {
   return getDb().prepare("SELECT * FROM scores").all() as unknown as ScoreRow[];
 }
+
+export function getScore(code: string): ScoreRow | undefined {
+  return getDb().prepare("SELECT * FROM scores WHERE code = ?").get(code) as unknown as ScoreRow | undefined;
+}
+
+/** Close the database (tests; Windows cannot delete an open file). */
+export function closeDb() {
+  db?.close();
+  db = null;
+}

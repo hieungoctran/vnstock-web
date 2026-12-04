@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import AccountButton from "@/components/AccountButton";
 import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <span className="h-6 w-px bg-line" aria-hidden />
             <NavLinks />
-            <div className="ml-auto w-full sm:max-w-sm"><SearchBox /></div>
+            <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
+              <div className="min-w-0 flex-1 sm:w-80"><SearchBox /></div>
+              <AccountButton />
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>

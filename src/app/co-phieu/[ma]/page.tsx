@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import PriceChart from "@/components/PriceChart";
 import SeriesChart from "@/components/SeriesChart";
 import Tabs from "@/components/Tabs";
+import WatchButton from "@/components/WatchButton";
+import { currentUser } from "@/lib/auth";
+import { listWatch } from "@/lib/users";
 import { Gauge, Panel, SCORE_SEGMENTS, SignalBadge, Stat, tone, ZONE_SEGMENTS, ZoneBadge } from "@/components/ui";
 import zoneStats from "@/data/zone-backtest.json";
 import { ZONE_NOTE, type ZoneResult } from "@/lib/scoring/zone";
@@ -32,10 +35,12 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
     try { persistScore(b, a); } catch { /* cache is best-effort */ }
   }
   const last = b.bars.at(-1);
+  const user = await currentUser();
+  const watch = { signedIn: !!user, watching: !!user && listWatch(user.id).includes(b.info.code) };
 
   return (
     <div className="space-y-5">
-      <Header b={b} a={a} />
+      <Header b={b} a={a} watch={watch} />
       {!a ? (
         <Panel><p className="text-mute">Chưa đủ dữ liệu giá (cần ít nhất 60 phiên) để phân tích mã này.</p></Panel>
       ) : (
@@ -59,7 +64,7 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
   );
 }
 
-function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
+function Header({ b, a, watch }: { b: StockBundle; a: Analysis | null; watch: { signedIn: boolean; watching: boolean } }) {
   const chg = a?.changePct ?? 0;
   return (
     <div className="flex flex-wrap items-start gap-6">
@@ -77,6 +82,7 @@ function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
             <span className={`num text-lg ${tone(chg)}`}>{pf(chg, 2, true)}</span>
           </div>
         )}
+        <div className="mt-3"><WatchButton code={b.info.code} {...watch} /></div>
       </div>
       {a && (
         <div className="grid w-full gap-2.5 sm:w-auto sm:grid-cols-3">

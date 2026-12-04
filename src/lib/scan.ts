@@ -1,6 +1,8 @@
 // Market-wide scan: score every listed stock and store the result in SQLite.
 import { analyze } from "./analyze";
-import { listScores, saveScore } from "./cache";
+import { listScores, saveScore, type ScoreRow } from "./cache";
+import { marketOpenNow } from "./market";
+import { recordChanges } from "./users";
 import { getStockBundle, getStockList } from "./providers";
 import type { StockBundle } from "./types";
 import type { Analysis } from "./analyze";
@@ -23,14 +25,20 @@ export interface ScanStatus {
 const g = globalThis as unknown as { __scan?: ScanStatus };
 export const scanStatus = (): ScanStatus => g.__scan ?? { running: false, total: 0, done: 0, failed: 0 };
 
-export function persistScore(b: StockBundle, a: Analysis) {
-  saveScore({
+export function persistScore(b: StockBundle, a: Analysis): ScoreRow {
+  const row: ScoreRow = {
     code: b.info.code, floor: b.info.floor, name: b.info.shortName || b.info.companyName,
     industry: b.info.industry ?? null, close: a.close, change_pct: a.changePct, avg_value: a.avgValue20 || 0,
     short_score: a.short.score, short_signal: a.short.signal, long_score: a.long.score, long_signal: a.long.signal,
     pe: b.ratios.PRICE_TO_EARNINGS?.value ?? null, pb: b.ratios.PRICE_TO_BOOK?.value ?? null,
     roe: b.ratios.ROAE_TR_AVG5Q?.value ?? null, zone: a.zone.zone, zone_score: a.zone.extremity, updated_at: Date.now(),
-  });
+  };
+  saveScore(row);
+  // alerts compare end-of-day states only: outside trading hours the data is the latest close
+  if (!marketOpenNow()) {
+    try { recordChanges(row); } catch (e) { console.error("[alerts] record", e); }
+  }
+  return row;
 }
 
 /**

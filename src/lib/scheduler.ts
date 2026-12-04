@@ -2,10 +2,12 @@
 // - keep every stock scored since the latest trading-day close (16:00 Vietnam time, Mon–Fri).
 //   A fresh deploy scans the whole market; a scan cut short by a restart resumes where it stopped;
 //   each weekday after 16:00 the market is rescanned;
-// - daily cleanup of long-expired cache rows.
+// - daily cleanup of long-expired cache rows;
+// - Telegram alerts for watched stocks whose zone or signal changed at the close.
 import { listScores, purgeExpired } from "./cache";
 import { getStockList } from "./providers";
 import { runScan, scanStatus } from "./scan";
+import { botEnabled, dispatchAlerts } from "./telegram";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 const CLOSE_HOUR_VN = 16;
@@ -43,6 +45,11 @@ async function tick() {
       const t = Date.now();
       const st = await runScan("ALL", (s) => console.log("[scan]", s), { skipUpdatedSince: cutoff });
       console.log(`[scheduler] scan done: ${st.done - st.failed}/${st.total} ok, ${st.failed} failed, ${Math.round((Date.now() - t) / 60000)} min`);
+    }
+    // alerts go out once the scan is finished, so each user gets one message per session
+    if (botEnabled() && !scanStatus().running) {
+      const n = await dispatchAlerts();
+      if (n) console.log(`[scheduler] sent ${n} alert messages`);
     }
   } catch (e) {
     console.error("[scheduler]", e);
