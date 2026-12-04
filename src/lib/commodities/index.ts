@@ -5,7 +5,7 @@
 import zlib from "node:zlib";
 import seed from "@/data/commodity-analysis.json";
 import { getDb } from "../cache";
-import { buildDesk, type Desk } from "./fetch";
+import { ASSETS, buildDesk, hasPrice, quote, type Desk, type Quote } from "./fetch";
 import type { Asset } from "./sentiment";
 
 export * from "./fetch";
@@ -102,4 +102,31 @@ export function getAnalysis(): Analysis {
 
 export function saveAnalysis(a: Analysis) {
   writeRow(ANALYSIS_KEY, { ...a, generatedAt: a.generatedAt ?? new Date().toISOString() }, FOREVER);
+}
+
+// ---------------- Live quotes ----------------
+const QUOTE_TTL_MS = 15_000;
+let quoteCache: { at: number; data: Partial<Record<Asset, Quote>> } | null = null;
+let quoteFlight: Promise<Partial<Record<Asset, Quote>>> | null = null;
+
+/** Latest price per asset, for the symbols the desk's chart uses. Shared by all visitors, at most one fetch per 15 s. */
+export async function getQuotes(): Promise<Partial<Record<Asset, Quote>>> {
+  if (quoteCache && Date.now() - quoteCache.at < QUOTE_TTL_MS) return quoteCache.data;
+  quoteFlight ??= (async () => {
+    const row = readRow(DESK_KEY);
+    const desk = row ? unpack<Desk>(row.value) : null;
+    const out: Partial<Record<Asset, Quote>> = {};
+    await Promise.all(ASSETS.map(async (a) => {
+      const p = desk?.prices[a];
+      const sym = p && hasPrice(p) ? p.sym : ({ XAU: "GC=F", BTC: "BTC-USD", OIL: "CL=F" } as const)[a];
+      try { out[a] = await quote(sym); } catch {
+        if (a === "BTC") { try { out[a] = await quote("BTCUSDT"); } catch { /* none */ } }
+      }
+    }));
+    // keep the previous price for an asset whose source failed this time
+    const data = { ...quoteCache?.data, ...out };
+    quoteCache = { at: Date.now(), data };
+    return data;
+  })().finally(() => { quoteFlight = null; });
+  return quoteFlight;
 }

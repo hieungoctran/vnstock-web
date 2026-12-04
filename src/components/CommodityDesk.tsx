@@ -1,11 +1,11 @@
 "use client";
 // "Vàng · BTC · Dầu": the sell-the-rally news desk (auto news scoring + prices) and the daily research.
 import {
-  AreaSeries, CandlestickSeries, createChart, LineSeries, LineStyle, type UTCTimestamp,
+  AreaSeries, CandlestickSeries, createChart, LineSeries, LineStyle, type CandlestickData, type ISeriesApi, type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chartTheme } from "@/components/PriceChart";
-import type { Analysis, Asset, Candle, Desk, Frame, PlanState, PriceInfo, PriceResult, SellPlan } from "@/lib/commodities";
+import type { Analysis, Asset, Candle, Desk, Frame, PlanState, PriceInfo, PriceResult, Quote, SellPlan } from "@/lib/commodities";
 
 const ASSETS: Asset[] = ["XAU", "BTC", "OIL"];
 const LABEL: Record<Asset, { pair: string; name: string }> = {
@@ -25,6 +25,11 @@ const STATE_CLS: Record<PlanState, string> = {
 const FRAMES: Frame[] = ["D1", "H4", "H1"];
 const VN = 7 * 3600;
 const REFRESH_MS = 5 * 60_000;
+/** live price poll; the server shares one upstream fetch per 15 s between all visitors */
+const QUOTE_MS = 20_000;
+/** CME futures on Yahoo come ~10 min late; bitcoin trades around the clock with no delay */
+const DELAY_NOTE: Record<Asset, string> = { XAU: "giá hợp đồng tương lai, trễ ~10 phút", BTC: "giá trực tiếp", OIL: "giá hợp đồng tương lai, trễ ~10 phút" };
+const FRAME_S: Record<Frame, number> = { D1: 86400, H4: 14400, H1: 3600 };
 
 const has = (p: PriceResult | undefined): p is PriceInfo => !!p && !("error" in p);
 const fmt = (v: number | null | undefined, a: Asset) => v == null ? "–"
@@ -71,6 +76,47 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
   const pick = (a: Asset) => { setCur(a); localStorage.setItem("hh-asset", a); history.replaceState(null, "", `#${a}`); };
   const pickTf = (f: Frame) => { setTf(f); localStorage.setItem("hh-tf", f); };
 
+  // live prices between desk rebuilds; a changed price flashes for a moment
+  const [quotes, setQuotes] = useState<Partial<Record<Asset, Quote>>>({});
+  const [flash, setFlash] = useState<Partial<Record<Asset, "up" | "down">>>({});
+  const prevQ = useRef<Partial<Record<Asset, number>>>({});
+  useEffect(() => {
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") {
+        try {
+          const r = await fetch("/api/hang-hoa/quotes", { cache: "no-store" });
+          if (r.ok && !stop) {
+            const q = ((await r.json()) as { quotes: Partial<Record<Asset, Quote>> }).quotes;
+            const fl: Partial<Record<Asset, "up" | "down">> = {};
+            for (const a of ASSETS) {
+              const before = prevQ.current[a], v = q[a]?.last;
+              if (before != null && v != null && v !== before) fl[a] = v > before ? "up" : "down";
+              if (v != null) prevQ.current[a] = v;
+            }
+            setQuotes(q);
+            if (Object.keys(fl).length) { setFlash(fl); setTimeout(() => !stop && setFlash({}), 900); }
+          }
+        } catch { /* try again next tick */ }
+      }
+      if (!stop) timer = setTimeout(tick, QUOTE_MS);
+    };
+    const onVis = () => { if (document.visibilityState === "visible") tick(); };
+    tick();
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stop = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+  /** desk price info with the live quote applied (only a quote newer than the desk's own price counts) */
+  const liveOf = (a: Asset) => {
+    const px = desk?.prices[a];
+    if (!has(px)) return null;
+    const q = quotes[a];
+    const last = q && q.t >= (desk?.updated ?? 0) - 30 * 60_000 ? q.last : px.last;
+    return { ...px, last, chgPct: ((last - px.prev) / px.prev) * 100, quoteAt: q?.t };
+  };
+  const flashCls = (a: Asset) => flash[a] === "up" ? "bg-up/25" : flash[a] === "down" ? "bg-down/25" : "";
   // periodic refresh (the server rebuilds the desk every ~15 min)
   useEffect(() => {
     let stop = false;
@@ -92,7 +138,9 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
   const r = an.assets[cur];
   const g = desk?.assets[cur];
   const p = desk?.prices[cur];
+  const lp = liveOf(cur);
   const plan = g?.plan;
+  const dist = plan?.zone && lp ? ((plan.zone[0] - lp.last) / lp.last) * 100 : plan?.distToZonePct;
   const okFeeds = desk ? desk.feeds.filter((f) => f.ok && f.n).length : 0;
 
   return (
@@ -110,7 +158,7 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
       {/* asset tabs */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Chọn tài sản">
         {ASSETS.map((a) => {
-          const px = desk?.prices[a];
+          const px = liveOf(a);
           const st = desk?.assets[a]?.plan.state ?? "NO_PRICE";
           const on = a === cur;
           return (
@@ -118,14 +166,14 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
               className={`min-w-0 rounded-xl border p-2 text-left transition-colors sm:p-3 ${on ? "border-accent/60 bg-panel-2" : "border-line bg-panel hover:border-line hover:bg-panel-2/60"}`}>
               <div className="flex items-baseline justify-between gap-1">
                 <span className="truncate text-xs text-mute sm:text-sm">{LABEL[a].pair}<span className="ml-1.5 hidden text-[11px] sm:inline">{LABEL[a].name}</span></span>
-                {has(px) && <span className={`num text-[11px] sm:text-sm ${px.chgPct >= 0 ? "text-up" : "text-down"}`}>{signed(px.chgPct)}%</span>}
+                {px && <span className={`num text-[11px] sm:text-sm ${px.chgPct >= 0 ? "text-up" : "text-down"}`}>{signed(px.chgPct)}%</span>}
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-2">
-                <span className="num truncate text-base font-semibold sm:text-2xl">{has(px) ? fmt(px.last, a) : "–"}</span>
+                <span className={`num truncate rounded px-0.5 text-base font-semibold transition-colors duration-700 sm:text-2xl ${flashCls(a)}`}>{px ? fmt(px.last, a) : "–"}</span>
                 <span className="hidden md:block"><StateBadge state={st} /></span>
               </div>
               <div className="mt-1 md:hidden"><span className={`text-[10px] font-bold ${STATE_CLS[st].split(" ").find((c) => c.startsWith("text-"))}`}>{STATE_VI[st]}</span></div>
-              {has(px) && <Mini candles={px.candles.D1 ?? []} last={px.last} up={px.chgPct >= 0} asset={a} />}
+              {px && <Mini candles={px.candles.D1 ?? []} last={px.last} up={px.chgPct >= 0} asset={a} />}
             </button>
           );
         })}
@@ -137,7 +185,12 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="font-semibold">{r.name}</h2>
-              <div className="text-xs text-mute">{has(p) ? p.sym : ""}</div>
+              <div className="text-xs text-mute">{has(p) ? p.sym : ""}{lp && <> · <span className={`num rounded px-0.5 font-semibold text-ink transition-colors duration-700 ${flashCls(cur)}`}>{fmt(lp.last, cur)}</span>{" "}
+                <span className={lp.chgPct >= 0 ? "text-up" : "text-down"}>{signed(lp.chgPct)}%</span></>}</div>
+              <div className="mt-0.5 flex items-center gap-1 text-[11px] text-mute">
+                <span className={`h-1.5 w-1.5 rounded-full ${quotes[cur] ? "animate-pulse bg-up" : "bg-mute"}`} aria-hidden />
+                {quotes[cur] && now != null ? <>Giá lúc {new Date(quotes[cur]!.t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · {DELAY_NOTE[cur]}</> : "Đang lấy giá mới…"}
+              </div>
             </div>
             <StateBadge state={plan?.state ?? "NO_PRICE"} />
           </div>
@@ -150,12 +203,12 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
             </div>
             <span className="text-[11px] text-mute">— vùng sell · ⋯ SMA20 · giờ VN</span>
           </div>
-          {has(p) ? <DeskChart key={cur} price={p} plan={plan} tf={tf} asset={cur} /> : <p className="py-16 text-center text-sm text-mute">{desk ? "Không lấy được giá." : "Đang tải giá…"}</p>}
+          {has(p) ? <DeskChart key={cur} price={p} plan={plan} tf={tf} asset={cur} live={quotes[cur]} /> : <p className="py-16 text-center text-sm text-mute">{desk ? "Không lấy được giá." : "Đang tải giá…"}</p>}
           <div className="mt-3 grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
             <Stat k="RSI14" v={has(p) ? p.rsi.toFixed(0) : "–"} />
             <Stat k="Từ đỉnh 20 phiên" v={has(p) ? `${p.fromHigh20Pct.toFixed(1)}%` : "–"} />
             <Stat k="Vùng sell" v={plan?.zone ? `${fmt(plan.zone[0], cur)}–${fmt(plan.zone[1], cur)}` : "–"} />
-            <Stat k="Cách vùng" v={plan?.distToZonePct != null ? `${signed(plan.distToZonePct)}%` : "–"} />
+            <Stat k="Cách vùng" v={dist != null ? `${signed(dist)}%` : "–"} />
           </div>
           <div className="mt-3 flex justify-between text-[11px] text-mute">
             <span>Tin GIẢM {g?.bear ?? 0}</span><span>Bias tin: {((g?.bias ?? 0) * 100).toFixed(0)}</span><span>Tin TĂNG {g?.bull ?? 0}</span>
@@ -382,8 +435,10 @@ function Mini({ candles, last, up, asset }: { candles: Candle[]; last: number; u
 }
 
 /** Candles with SMA20 and the auto plan's sell zone / SL / TP lines. Times are shown in Vietnam time. */
-function DeskChart({ price, plan, tf, asset }: { price: PriceInfo; plan?: SellPlan; tf: Frame; asset: Asset }) {
+function DeskChart({ price, plan, tf, asset, live }: { price: PriceInfo; plan?: SellPlan; tf: Frame; asset: Asset; live?: Quote }) {
   const ref = useRef<HTMLDivElement>(null);
+  const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const lastBar = useRef<CandlestickData<UTCTimestamp> | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -406,6 +461,8 @@ function DeskChart({ price, plan, tf, asset }: { price: PriceInfo; plan?: SellPl
       priceFormat: priceFormat(asset),
     });
     s.setData(data);
+    seriesRef.current = s;
+    lastBar.current = { ...data[data.length - 1] };
     const sma = [];
     for (let i = 19; i < data.length; i++) sma.push({ time: data[i].time, value: data.slice(i - 19, i + 1).reduce((a, b) => a + b.close, 0) / 20 });
     chart.addSeries(LineSeries, {
@@ -422,7 +479,21 @@ function DeskChart({ price, plan, tf, asset }: { price: PriceInfo; plan?: SellPl
     }
     const n = { D1: 120, H4: 150, H1: 160 }[tf];
     chart.timeScale().setVisibleLogicalRange({ from: data.length - n, to: data.length + 3 });
-    return () => chart.remove();
+    return () => { chart.remove(); seriesRef.current = null; lastBar.current = null; };
   }, [price, plan, tf, asset]);
+
+  // live price: move the last candle, or open a new intraday one when its period has started
+  useEffect(() => {
+    const s = seriesRef.current, b = lastBar.current;
+    if (!s || !b || !live) return;
+    const t = Math.floor(live.t / 1000);
+    if (t + VN < b.time) return; // older than the candles we have
+    const start = (Math.floor(t / FRAME_S[tf]) * FRAME_S[tf] + VN) as UTCTimestamp;
+    const next = tf !== "D1" && start > b.time
+      ? { time: start, open: b.close, high: Math.max(b.close, live.last), low: Math.min(b.close, live.last), close: live.last }
+      : { ...b, high: Math.max(b.high, live.last), low: Math.min(b.low, live.last), close: live.last };
+    s.update(next);
+    lastBar.current = next;
+  }, [live, tf]);
   return <div ref={ref} className="mt-2 h-[280px] sm:h-[340px]" />;
 }

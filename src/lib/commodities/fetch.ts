@@ -281,3 +281,18 @@ export async function buildDesk(): Promise<Desk> {
     prices: px, assets,
   };
 }
+
+// ---------------- Fast quotes (live price between desk rebuilds) ----------------
+export interface Quote { last: number; t: number }
+
+/** Latest price of one symbol: Binance ticker for BTCUSDT, else Yahoo's chart meta (futures ~10 min delayed). */
+export async function quote(sym: string): Promise<Quote> {
+  if (sym.startsWith("BTCUSDT")) {
+    const j = JSON.parse(await get("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", 6000));
+    return { last: +j.price, t: Date.now() };
+  }
+  const j = JSON.parse(await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=1m`, 6000));
+  const m = j.chart.result[0].meta;
+  if (!Number.isFinite(m.regularMarketPrice)) throw new Error("no price");
+  return { last: m.regularMarketPrice, t: (m.regularMarketTime ?? Date.now() / 1000) * 1000 };
+}
