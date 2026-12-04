@@ -4,7 +4,10 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 
-export const googleEnabled = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+const env = (k: string) => process.env[k]?.trim() || undefined;
+const clientId = () => env("GOOGLE_CLIENT_ID")!;
+const clientSecret = () => env("GOOGLE_CLIENT_SECRET")!;
+export const googleEnabled = () => !!(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET"));
 
 /** The site's public origin as the browser sees it (behind Railway's proxy too). */
 export function publicOrigin(req: NextRequest): string {
@@ -28,7 +31,7 @@ export function newFlow() {
 export function authUrl(req: NextRequest, state: string, challenge: string): string {
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   u.search = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID!,
+    client_id: clientId(),
     redirect_uri: redirectUri(req),
     response_type: "code",
     scope: "openid email profile",
@@ -52,13 +55,13 @@ export async function exchangeCode(req: NextRequest, code: string, verifier: str
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri(req),
-      client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      client_id: clientId(), client_secret: clientSecret(),
     }),
     signal: AbortSignal.timeout(15_000),
   });
   const j = (await res.json().catch(() => ({}))) as { id_token?: string; error?: string };
   if (!res.ok || !j.id_token) throw new Error(`token exchange failed: ${j.error ?? res.status}`);
-  return checkIdToken(j.id_token, process.env.GOOGLE_CLIENT_ID!);
+  return checkIdToken(j.id_token, clientId());
 }
 
 export function checkIdToken(idToken: string, clientId: string, now = Date.now()): GoogleProfile {
