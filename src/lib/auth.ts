@@ -4,7 +4,6 @@ import type { NextRequest, NextResponse } from "next/server";
 import { getUserBySession, SESSION_DAYS, type User } from "./users";
 
 export const SESSION_COOKIE = "vsl_session";
-export const LOGIN_COOKIE = "vsl_login";
 
 export async function currentUser(): Promise<User | undefined> {
   return getUserBySession((await cookies()).get(SESSION_COOKIE)?.value);

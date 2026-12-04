@@ -1,78 +1,99 @@
 // Accounts, sign-in sessions, watchlists and the signal-change events that alerts are built from.
-// Identity is a Telegram account: users sign in through the bot, which also delivers their alerts.
+// Users sign in with Google. Alerts go by email, and to Telegram when the user links the bot.
 import crypto from "node:crypto";
 import { getDb, type ScoreRow } from "./cache";
 
 export const FREE_WATCHLIST = 3;
 export const SESSION_DAYS = 60;
-const LOGIN_TTL_MS = 10 * 60_000;
+const LINK_TTL_MS = 10 * 60_000;
 
 export interface User {
   id: number;
-  tg_id: number;
-  username: string | null;
+  google_sub: string | null;
+  email: string | null;
   name: string;
+  /** linked Telegram chat (private chat id = Telegram user id) */
+  tg_id: number | null;
+  tg_username: string | null;
   plan: string;
-  alerts_on: number;
+  alert_email: number;
+  alert_tg: number;
   created_at: number;
 }
 
-let ready = false;
+const USERS_SQL = `
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    google_sub TEXT UNIQUE,
+    email TEXT,
+    name TEXT NOT NULL,
+    tg_id INTEGER UNIQUE,
+    tg_username TEXT,
+    plan TEXT NOT NULL DEFAULT 'free',
+    alert_email INTEGER NOT NULL DEFAULT 1,
+    alert_tg INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  )`;
+
+let ready: unknown = null;
 function db() {
   const d = getDb();
-  if (!ready) {
+  if (ready === d) return d;
+  // the first version identified users by Telegram only: move them to the Google-first table
+  const cols = new Set((d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((c) => c.name));
+  if (cols.size && !cols.has("google_sub")) {
     d.exec(`
-      CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        tg_id INTEGER NOT NULL UNIQUE,
-        username TEXT,
-        name TEXT NOT NULL,
-        plan TEXT NOT NULL DEFAULT 'free',
-        alerts_on INTEGER NOT NULL DEFAULT 1,
-        created_at INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS sessions (
-        token_hash TEXT PRIMARY KEY,
-        user_id INTEGER NOT NULL,
-        expires_at INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS login_requests (
-        nonce TEXT PRIMARY KEY,
-        code TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        user_id INTEGER,
-        consumed INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE TABLE IF NOT EXISTS watchlist (
-        user_id INTEGER NOT NULL,
-        code TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        PRIMARY KEY (user_id, code)
-      );
-      CREATE INDEX IF NOT EXISTS watchlist_code ON watchlist(code);
-      CREATE TABLE IF NOT EXISTS signal_events (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        code TEXT NOT NULL,
-        kind TEXT NOT NULL,
-        prev TEXT,
-        next TEXT,
-        close REAL,
-        change_pct REAL,
-        at INTEGER NOT NULL,
-        sent INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE INDEX IF NOT EXISTS signal_events_code ON signal_events(code, at);
-      -- last end-of-day state per stock that alerts compare against (only the market scan updates it,
-      -- so intraday page views do not trigger alerts)
-      CREATE TABLE IF NOT EXISTS alert_state (
-        code TEXT PRIMARY KEY,
-        zone TEXT,
-        short_signal TEXT,
-        long_signal TEXT
-      );
+      BEGIN;
+      ${USERS_SQL.replace("users", "users_v2")};
+      INSERT INTO users_v2 (id, name, tg_id, tg_username, plan, alert_tg, created_at)
+        SELECT id, name, tg_id, username, plan, alerts_on, created_at FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_v2 RENAME TO users;
+      DROP TABLE IF EXISTS login_requests;
+      COMMIT;
     `);
-    ready = true;
   }
+  d.exec(`
+    ${USERS_SQL};
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS tg_links (
+      nonce TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS watchlist (
+      user_id INTEGER NOT NULL,
+      code TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, code)
+    );
+    CREATE INDEX IF NOT EXISTS watchlist_code ON watchlist(code);
+    CREATE TABLE IF NOT EXISTS signal_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      prev TEXT,
+      next TEXT,
+      close REAL,
+      change_pct REAL,
+      at INTEGER NOT NULL,
+      sent INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS signal_events_code ON signal_events(code, at);
+    -- last end-of-day state per stock that alerts compare against (only end-of-day data updates it,
+    -- so intraday page views do not trigger alerts)
+    CREATE TABLE IF NOT EXISTS alert_state (
+      code TEXT PRIMARY KEY,
+      zone TEXT,
+      short_signal TEXT,
+      long_signal TEXT
+    );
+  `);
+  ready = d;
   return d;
 }
 
@@ -80,62 +101,29 @@ const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
 // ---------- users ----------
 
-export function upsertTelegramUser(tg: { id: number; username?: string; first_name?: string; last_name?: string }): User {
-  const name = [tg.first_name, tg.last_name].filter(Boolean).join(" ") || tg.username || `User ${tg.id}`;
+/** Sign-in with Google: find the user by their Google id (or create one). */
+export function upsertGoogleUser(g: { sub: string; email: string; name?: string }): User {
+  const name = g.name?.trim() || g.email.split("@")[0];
   db().prepare(
-    `INSERT INTO users (tg_id, username, name, created_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT(tg_id) DO UPDATE SET username = excluded.username, name = excluded.name`,
-  ).run(tg.id, tg.username ?? null, name, Date.now());
-  return db().prepare("SELECT * FROM users WHERE tg_id = ?").get(tg.id) as unknown as User;
+    `INSERT INTO users (google_sub, email, name, created_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email, name = excluded.name`,
+  ).run(g.sub, g.email, name, Date.now());
+  return db().prepare("SELECT * FROM users WHERE google_sub = ?").get(g.sub) as unknown as User;
 }
 
+export const getUser = (id: number) => db().prepare("SELECT * FROM users WHERE id = ?").get(id) as unknown as User | undefined;
 export const getUserByTelegram = (tgId: number) =>
   db().prepare("SELECT * FROM users WHERE tg_id = ?").get(tgId) as unknown as User | undefined;
 
-export function setAlerts(userId: number, on: boolean) {
-  db().prepare("UPDATE users SET alerts_on = ? WHERE id = ?").run(on ? 1 : 0, userId);
+export type Channel = "email" | "tg";
+export function setChannel(userId: number, ch: Channel, on: boolean) {
+  db().prepare(`UPDATE users SET ${ch === "email" ? "alert_email" : "alert_tg"} = ? WHERE id = ?`).run(on ? 1 : 0, userId);
 }
 
 export const isPremium = (u: User) => u.plan === "premium";
 export const watchLimit = (u: User) => (isPremium(u) ? Infinity : FREE_WATCHLIST);
 
-// ---------- sign-in through the bot ----------
-// The site creates a request (random nonce + a short code shown on the page). The user opens
-// t.me/<bot>?start=login_<nonce>, checks that the bot shows the same code and confirms. The page polls
-// with the nonce (bound to its browser by a cookie) and receives a session.
-
-export function createLoginRequest(): { nonce: string; code: string } {
-  const nonce = crypto.randomBytes(18).toString("base64url");
-  const code = String(crypto.randomInt(1000, 10000));
-  const now = Date.now();
-  db().prepare("DELETE FROM login_requests WHERE created_at < ?").run(now - LOGIN_TTL_MS);
-  db().prepare("INSERT INTO login_requests (nonce, code, created_at) VALUES (?, ?, ?)").run(nonce, code, now);
-  return { nonce, code };
-}
-
-export function getLoginRequest(nonce: string) {
-  const r = db().prepare("SELECT * FROM login_requests WHERE nonce = ?").get(nonce) as
-    | { nonce: string; code: string; created_at: number; user_id: number | null; consumed: number }
-    | undefined;
-  return r && r.created_at >= Date.now() - LOGIN_TTL_MS ? r : undefined;
-}
-
-/** Called when the user confirms in Telegram. False if the request is unknown, expired or already used. */
-export function confirmLogin(nonce: string, userId: number): boolean {
-  const r = getLoginRequest(nonce);
-  if (!r || r.consumed || r.user_id != null) return false;
-  db().prepare("UPDATE login_requests SET user_id = ? WHERE nonce = ?").run(userId, nonce);
-  return true;
-}
-
-/** Polled by the page: once confirmed, returns a new session token (only once). */
-export function claimLogin(nonce: string): { status: "pending" | "expired" } | { status: "ok"; token: string } {
-  const r = getLoginRequest(nonce);
-  if (!r || r.consumed) return { status: "expired" };
-  if (r.user_id == null) return { status: "pending" };
-  db().prepare("UPDATE login_requests SET consumed = 1 WHERE nonce = ?").run(nonce);
-  return { status: "ok", token: createSession(r.user_id) };
-}
+// ---------- sessions ----------
 
 export function createSession(userId: number): string {
   const token = crypto.randomBytes(32).toString("base64url");
@@ -153,6 +141,34 @@ export function getUserBySession(token: string | undefined | null): User | undef
 
 export function deleteSession(token: string) {
   db().prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha(token));
+}
+
+// ---------- linking Telegram ----------
+// The signed-in user gets a one-time link t.me/<bot>?start=link_<nonce>; opening it in Telegram
+// attaches that chat to their account.
+
+export function createTelegramLink(userId: number): string {
+  const nonce = crypto.randomBytes(18).toString("base64url");
+  const now = Date.now();
+  db().prepare("DELETE FROM tg_links WHERE created_at < ? OR user_id = ?").run(now - LINK_TTL_MS, userId);
+  db().prepare("INSERT INTO tg_links (nonce, user_id, created_at) VALUES (?, ?, ?)").run(nonce, userId, now);
+  return nonce;
+}
+
+/** Attach a Telegram chat to the account that created `nonce`. Returns that user, or undefined if the link is invalid. */
+export function linkTelegram(nonce: string, tg: { id: number; username?: string }): User | undefined {
+  const r = db().prepare("SELECT user_id, created_at FROM tg_links WHERE nonce = ?").get(nonce) as
+    | { user_id: number; created_at: number } | undefined;
+  if (!r || r.created_at < Date.now() - LINK_TTL_MS) return undefined;
+  db().prepare("DELETE FROM tg_links WHERE nonce = ?").run(nonce);
+  // one Telegram account belongs to one site account
+  db().prepare("UPDATE users SET tg_id = NULL, tg_username = NULL WHERE tg_id = ? AND id <> ?").run(tg.id, r.user_id);
+  db().prepare("UPDATE users SET tg_id = ?, tg_username = ?, alert_tg = 1 WHERE id = ?").run(tg.id, tg.username ?? null, r.user_id);
+  return getUser(r.user_id);
+}
+
+export function unlinkTelegram(userId: number) {
+  db().prepare("UPDATE users SET tg_id = NULL, tg_username = NULL WHERE id = ?").run(userId);
 }
 
 // ---------- watchlist ----------
@@ -196,7 +212,7 @@ export function diffScore(prev: Pick<ScoreRow, "zone" | "short_signal" | "long_s
   return out;
 }
 
-/** Record what changed for one stock since the last end-of-day scan, and remember the new state. */
+/** Record what changed for one stock since the last end-of-day state, and remember the new state. */
 export function recordChanges(next: ScoreRow) {
   const prev = db().prepare("SELECT zone, short_signal, long_signal FROM alert_state WHERE code = ?").get(next.code) as
     Pick<ScoreRow, "zone" | "short_signal" | "long_signal"> | undefined;
@@ -224,12 +240,13 @@ export function recentEvents(codes: string[], sinceMs: number): SignalEvent[] {
   ).all(...codes, sinceMs) as unknown as SignalEvent[];
 }
 
-/** Users with alerts on who watch any of `codes`, with the codes each watches. */
+/** Users watching any of `codes` with at least one alert channel on, with the codes each watches. */
 export function watchersOf(codes: string[]): { user: User; codes: string[] }[] {
   if (!codes.length) return [];
   const rows = db().prepare(
     `SELECT u.*, w.code AS wcode FROM watchlist w JOIN users u ON u.id = w.user_id
-     WHERE u.alerts_on = 1 AND w.code IN (${codes.map(() => "?").join(",")})`,
+     WHERE ((u.alert_email = 1 AND u.email IS NOT NULL) OR (u.alert_tg = 1 AND u.tg_id IS NOT NULL))
+       AND w.code IN (${codes.map(() => "?").join(",")})`,
   ).all(...codes) as unknown as (User & { wcode: string })[];
   const by = new Map<number, { user: User; codes: string[] }>();
   for (const r of rows) {

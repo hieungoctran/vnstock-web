@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import AlertChannels from "@/components/AlertChannels";
 import WatchlistManager, { LogoutButton, type WatchRow } from "@/components/WatchlistManager";
 import { Panel } from "@/components/ui";
 import { currentUser } from "@/lib/auth";
 import { getScore } from "@/lib/cache";
 import { getStockList } from "@/lib/providers";
-import { ZONE_LABEL, type Zone } from "@/lib/scoring/zone";
 import { shortCompany } from "@/lib/search";
+import { eventLabel, KIND_VI } from "@/lib/alerts";
+import { mailEnabled } from "@/lib/mail";
 import { botEnabled, botUsername } from "@/lib/telegram";
-import { listWatch, recentEvents, watchLimit, type SignalEvent } from "@/lib/users";
+import { listWatch, recentEvents, watchLimit } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Theo dõi — VN Stock Lens" };
-
-const SIGNAL_VI: Record<string, string> = { BUY: "Mua", SELL: "Bán", HOLD: "Theo dõi" };
-const KIND_VI: Record<string, string> = { zone: "Vùng giá", short: "Ngắn hạn", long: "Dài hạn" };
-const label = (e: SignalEvent, v: string | null) => (e.kind === "zone" ? ZONE_LABEL[v as Zone] ?? v : SIGNAL_VI[v ?? ""] ?? v) ?? "—";
 
 export default async function WatchPage() {
   const u = await currentUser();
@@ -31,7 +29,7 @@ export default async function WatchPage() {
   });
   const events = recentEvents(codes, Date.now() - 30 * 86400e3);
   const lim = watchLimit(u);
-  const bot = botEnabled() ? await botUsername().catch(() => null) : null;
+  const bot = botEnabled() && u.tg_id != null ? await botUsername().catch(() => null) : null;
 
   return (
     <div className="space-y-5">
@@ -40,7 +38,7 @@ export default async function WatchPage() {
         <div className="min-w-0">
           <div className="font-medium">{u.name}</div>
           <div className="text-xs text-mute">
-            Telegram{u.username ? ` @${u.username}` : ""} · Gói {u.plan === "premium" ? "Premium" : "miễn phí"}
+            {u.email} · Gói {u.plan === "premium" ? "Premium" : "miễn phí"}
             {Number.isFinite(lim) && ` · ${codes.length}/${lim} mã`}
           </div>
         </div>
@@ -52,10 +50,15 @@ export default async function WatchPage() {
 
       <Panel title="Danh sách theo dõi">
         <p className="mb-4 text-xs leading-relaxed text-mute">
-          Sau mỗi phiên, bot Telegram nhắn cho bạn khi một mã trong danh sách <b className="text-ink">đổi vùng giá</b> (vào vùng mua, gần đáy, gần đỉnh, vùng bán…)
-          hoặc <b className="text-ink">đổi tín hiệu</b> ngắn hạn / dài hạn. Bạn cũng có thể quản lý danh sách ngay trong bot bằng /them, /xoa, /ds.
+          Sau mỗi phiên, bạn nhận cảnh báo khi một mã trong danh sách <b className="text-ink">đổi vùng giá</b> (vào vùng mua, gần đáy, gần đỉnh, vùng bán…)
+          hoặc <b className="text-ink">đổi tín hiệu</b> ngắn hạn / dài hạn.
         </p>
-        <WatchlistManager rows={rows} limit={Number.isFinite(lim) ? lim : null} alertsOn={!!u.alerts_on} />
+        <WatchlistManager rows={rows} limit={Number.isFinite(lim) ? lim : null} />
+      </Panel>
+
+      <Panel title="Nhận cảnh báo qua">
+        <AlertChannels email={u.email} emailOn={!!u.alert_email} mailReady={mailEnabled()}
+          tgLinked={u.tg_id != null} tgUsername={u.tg_username} tgOn={!!u.alert_tg} botReady={botEnabled()} />
       </Panel>
 
       <Panel title="Thay đổi gần đây" right={<span className="text-xs text-mute">30 ngày, các mã đang theo dõi</span>}>
@@ -68,7 +71,7 @@ export default async function WatchPage() {
                 <span className="num w-12 text-xs text-mute">{new Date(e.at + 7 * 3600e3).toISOString().slice(5, 10).split("-").reverse().join("/")}</span>
                 <Link href={`/co-phieu/${e.code}`} className="w-12 font-semibold hover:text-accent">{e.code}</Link>
                 <span className="text-mute">{KIND_VI[e.kind]}:</span>
-                <span>{label(e, e.prev)} → <b>{label(e, e.next)}</b></span>
+                <span>{eventLabel(e, e.prev)} → <b>{eventLabel(e, e.next)}</b></span>
               </li>
             ))}
           </ul>

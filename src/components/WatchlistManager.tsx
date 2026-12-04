@@ -1,5 +1,5 @@
 "use client";
-// "Theo dõi" page controls: add / remove stocks, alerts on/off, sign out.
+// "Theo dõi" page controls: add / remove stocks, sign out.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +13,7 @@ export interface WatchRow {
 
 const json = (method: string, body?: unknown) => ({ method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 
-export default function WatchlistManager({ rows, limit, alertsOn }: { rows: WatchRow[]; limit: number | null; alertsOn: boolean }) {
+export default function WatchlistManager({ rows, limit }: { rows: WatchRow[]; limit: number | null }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,10 +46,6 @@ export default function WatchlistManager({ rows, limit, alertsOn }: { rows: Watc
             Thêm
           </button>
         </form>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-mute">
-          <input type="checkbox" checked={alertsOn} disabled={busy} onChange={(e) => run(fetch("/api/me/alerts", json("POST", { on: e.target.checked })))} className="h-4 w-4 accent-[var(--color-accent)]" />
-          Nhận cảnh báo qua Telegram
-        </label>
       </div>
       {err && <p className="text-sm text-down">{err}</p>}
       {full && <p className="text-xs text-mute">Đã dùng hết {limit} mã của gói miễn phí. Bỏ bớt một mã để thêm mã khác. Gói Premium (sắp có) theo dõi không giới hạn.</p>}
