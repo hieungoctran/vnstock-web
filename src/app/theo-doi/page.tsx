@@ -10,7 +10,7 @@ import { shortCompany } from "@/lib/search";
 import { eventLabel, KIND_VI } from "@/lib/alerts";
 import { mailEnabled } from "@/lib/mail";
 import { botEnabled, botUsername } from "@/lib/telegram";
-import { listWatch, recentEvents, watchLimit } from "@/lib/users";
+import { isPremium, listWatch, recentEvents, watchLimit } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Theo dõi — VN Stock Lens" };
@@ -38,7 +38,7 @@ export default async function WatchPage() {
         <div className="min-w-0">
           <div className="font-medium">{u.name}</div>
           <div className="text-xs text-mute">
-            {u.email} · Gói {u.plan === "premium" ? "Premium" : "miễn phí"}
+            {u.email} · Gói {isPremium(u) ? "Premium" : "miễn phí"}
             {Number.isFinite(lim) && ` · ${codes.length}/${lim} mã`}
           </div>
         </div>

@@ -113,6 +113,8 @@
   },
   "calendar": [
     {
+      "id": "2026-12-04-us-nfp",
+      "at": "2026-12-04T20:30:00+07:00",
       "date": "04/12 (T6) 20:30 VN",
       "event": "Bảng lương phi nông nghiệp Mỹ (NFP) tháng 11",
       "impact": "XAU, BTC – rất cao",
@@ -128,6 +130,8 @@
       }
     },
     {
+      "id": "2026-12-09-eia-crude",
+      "at": "2026-12-09T22:30:00+07:00",
       "date": "09/12 (T4) 22:30 VN",
       "event": "Tồn kho dầu thô EIA hàng tuần",
       "impact": "OIL – cao",
@@ -139,6 +143,8 @@
       }
     },
     {
+      "id": "2026-12-10-fomc",
+      "at": "2026-12-10T02:00:00+07:00",
       "date": "09/12 (rạng sáng 10/12, 2:00 VN)",
       "event": "Fed công bố lãi suất + dot plot + họp báo",
       "impact": "Cả 3 – rất cao",
@@ -158,6 +164,8 @@
       }
     },
     {
+      "id": "2026-12-10-us-cpi",
+      "at": "2026-12-10T20:30:00+07:00",
       "date": "10/12 (T5) 20:30 VN",
       "event": "CPI Mỹ tháng 11 + đơn trợ cấp thất nghiệp",
       "impact": "XAU, BTC – rất cao",
@@ -173,6 +181,8 @@
       }
     },
     {
+      "id": "2026-12-11-umich",
+      "at": "2026-12-11T22:00:00+07:00",
       "date": "11/12 (T6) 22:00 VN",
       "event": "Niềm tin tiêu dùng ĐH Michigan (sơ bộ)",
       "impact": "XAU, BTC – trung bình",
@@ -188,6 +198,7 @@
       }
     },
     {
+      "id": "ongoing-btc-etf-flows",
       "date": "Liên tục",
       "event": "Dòng tiền ETF Bitcoin (SoSoValue, Farside)",
       "impact": "BTC – cao",
@@ -199,6 +210,7 @@
       }
     },
     {
+      "id": "ongoing-hormuz",
       "date": "Liên tục",
       "event": "Tin eo biển Hormuz / phí bảo hiểm tàu chở dầu",
       "impact": "OIL, XAU – cao",
@@ -316,5 +328,5 @@
       "url": "https://www.cnbc.com/2026/12/02/oil-price-shipping-hormuz-wti-brent.html"
     }
   ],
-  "generatedAt": "2026-12-04T07:49:42.634Z"
+  "generatedAt": "2026-12-04T10:44:43.226Z"
 }

@@ -3,6 +3,7 @@
 import {
   AreaSeries, CandlestickSeries, createChart, LineSeries, LineStyle, type CandlestickData, type ISeriesApi, type UTCTimestamp,
 } from "lightweight-charts";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chartTheme } from "@/components/PriceChart";
 import type { Analysis, Asset, BiasDir, Candle, Desk, Frame, PlanState, PriceInfo, PriceResult, Quote, SellPlan } from "@/lib/commodities";
@@ -224,8 +225,16 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
         </section>
 
         <section className="min-w-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
-          <h3 className="mb-2 text-sm font-semibold">Lịch sự kiện cần canh cho {cur}</h3>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Lịch sự kiện cần canh cho {cur}</h3>
+          </div>
           <Calendar asset={cur} items={an.calendar.filter((c) => c.impact.includes(cur) || c.impact.startsWith("Cả 3"))} />
+          <Link href={`/hang-hoa/lich-su-kien?ma=${cur}`}
+            className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium text-accent hover:bg-accent/20">
+            Xem toàn bộ lịch & đánh giá nhận định
+            <span className="rounded-full bg-ref/15 px-1.5 py-px text-[10px] font-bold text-ref">PREMIUM</span>
+            <span aria-hidden>→</span>
+          </Link>
         </section>
       </div>
 

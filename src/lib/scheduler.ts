@@ -11,7 +11,7 @@ import { runScan, scanStatus } from "./scan";
 import { dispatchAlerts } from "./alerts";
 import { mailEnabled, sendMail } from "./mail";
 import { botEnabled, telegramSender } from "./telegram";
-import { getDesk } from "./commodities";
+import { getAnalysis, getDesk, gradeEvents } from "./commodities";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 const CLOSE_HOUR_VN = 16;
@@ -40,6 +40,8 @@ async function tick() {
     }
     // keep the gold / bitcoin / oil desk warm so visitors never wait for ~30 feeds
     getDesk().catch((e) => console.warn("[scheduler] hang-hoa:", e.message));
+    getAnalysis(); // makes sure the bundled analysis is in the event history
+    gradeEvents().then((n) => n && console.log(`[scheduler] graded ${n} commodity events`)).catch((e) => console.warn("[scheduler] grading:", e.message));
     if (scanStatus().running) return;
 
     const total = (await getStockList()).length;

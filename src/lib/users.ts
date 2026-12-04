@@ -120,7 +120,10 @@ export function setChannel(userId: number, ch: Channel, on: boolean) {
   db().prepare(`UPDATE users SET ${ch === "email" ? "alert_email" : "alert_tg"} = ? WHERE id = ?`).run(on ? 1 : 0, userId);
 }
 
-export const isPremium = (u: User) => u.plan === "premium";
+/** Premium: plan set in the database, or an email listed in PREMIUM_EMAILS (comma separated; until payments exist). */
+const premiumEmails = () => new Set((process.env.PREMIUM_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+export const isPremium = (u: User | undefined | null) =>
+  !!u && (u.plan === "premium" || (!!u.email && premiumEmails().has(u.email.toLowerCase())));
 export const watchLimit = (u: User) => (isPremium(u) ? Infinity : FREE_WATCHLIST);
 
 // ---------- sessions ----------

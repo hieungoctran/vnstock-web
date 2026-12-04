@@ -5,10 +5,12 @@
 import zlib from "node:zlib";
 import seed from "@/data/commodity-analysis.json";
 import { getDb } from "../cache";
+import { ingestAnalysis } from "./events";
 import { ASSETS, buildDesk, hasPrice, quote, type Desk, type Quote } from "./fetch";
 import type { Asset } from "./sentiment";
 
 export * from "./fetch";
+export { gradeEvents, gradeAsset, listEvents, trackRecord, HORIZONS, MAIN_H, type AssetGrade, type EventRow, type Horizon, type Verdict } from "./events";
 export type { Asset } from "./sentiment";
 
 const DESK_KEY = "commodities:desk";
@@ -59,7 +61,15 @@ export interface AssetAnalysis {
 /** Expected price reaction of one asset to a scheduled event: direction of the base case, plus the "if … then …" note. */
 export type BiasDir = "up" | "down" | "mixed";
 export interface EventBias { dir: BiasDir; note: string }
-export interface CalendarEvent { date: string; event: string; impact: string; bias?: Partial<Record<Asset, EventBias>> }
+export interface CalendarEvent {
+  /** stable across days, e.g. "2026-12-10-fomc" */
+  id?: string;
+  /** release time, ISO with offset (e.g. "2026-12-09T22:30:00+07:00"); absent for ongoing themes */
+  at?: string;
+  date: string; event: string; impact: string; bias?: Partial<Record<Asset, EventBias>>;
+}
+/** what actually came out, for events released since the previous analysis */
+export interface EventResult { id: string; actual: string; note?: string }
 
 export interface Analysis {
   asOf: string; generatedAt?: string;
@@ -67,6 +77,7 @@ export interface Analysis {
   assets: Record<Asset, AssetAnalysis>;
   calendar: CalendarEvent[];
   sources: { name: string; url: string }[];
+  results?: EventResult[];
 }
 
 const strArr = (v: unknown, min = 1) => Array.isArray(v) && v.length >= min && v.every((x) => typeof x === "string" && x.trim());
@@ -99,11 +110,27 @@ export function checkAnalysis(a: unknown): string[] {
       ["XAU", "BTC", "OIL"].includes(k) && b && ["up", "down", "mixed"].includes(b.dir) && str(b.note));
     need(ok, `calendar "${c.event}": bias phải dạng {XAU|BTC|OIL: {dir: up|down|mixed, note}}`);
   }
+  for (const c of Array.isArray(x.calendar) ? x.calendar : []) {
+    if (c?.at != null) need(typeof c.at === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(c.at), `calendar "${c?.event}": at phải dạng ISO có múi giờ, vd 2026-12-09T22:30:00+07:00`);
+    if (c?.id != null) need(typeof c.id === "string" && /^[a-z0-9][a-z0-9-]{2,60}$/.test(c.id), `calendar "${c?.event}": id chỉ gồm a-z, 0-9, dấu -`);
+  }
+  if (x.results != null) need(Array.isArray(x.results) && x.results.every((r) => r && str(r.id) && str(r.actual)), "results phải là mảng {id, actual, note?}");
   need(Array.isArray(x.sources) && x.sources.length >= 8 && x.sources.every((s) => s?.name && /^https?:\/\//.test(s.url)), "sources cần ≥8 mục có name + url http(s)");
   return errs;
 }
 
+let seedIngested = false;
+/** The bundled copy enters the event history once, timed by its own generatedAt (it is in git, so it cannot be back-dated). */
+function ingestSeed() {
+  if (seedIngested) return;
+  seedIngested = true;
+  const s = seed as Analysis;
+  const t = Date.parse(s.generatedAt ?? "");
+  if (Number.isFinite(t)) { try { ingestAnalysis(s, t); } catch (e) { console.warn("[hang-hoa] seed ingest:", (e as Error).message); } }
+}
+
 export function getAnalysis(): Analysis {
+  ingestSeed();
   const row = readRow(ANALYSIS_KEY);
   const stored = row ? unpack<Analysis>(row.value) : null;
   const bundled = seed as Analysis;
@@ -111,8 +138,11 @@ export function getAnalysis(): Analysis {
   return stored && stored.asOf >= bundled.asOf ? stored : bundled;
 }
 
-export function saveAnalysis(a: Analysis) {
-  writeRow(ANALYSIS_KEY, { ...a, generatedAt: a.generatedAt ?? new Date().toISOString() }, FOREVER);
+/** Store a pushed analysis. Its calls count for events after `receivedAt` (the server's clock, not the file's). */
+export function saveAnalysis(a: Analysis, receivedAt = Date.now()) {
+  ingestSeed();
+  writeRow(ANALYSIS_KEY, { ...a, generatedAt: a.generatedAt ?? new Date(receivedAt).toISOString() }, FOREVER);
+  ingestAnalysis(a, receivedAt);
 }
 
 // ---------------- Live quotes ----------------

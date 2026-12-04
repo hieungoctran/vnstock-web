@@ -82,3 +82,54 @@ describe("daily analysis", () => {
     expect(c.getAnalysis().asOf).toBe(seed.asOf);
   });
 });
+
+describe("event track record", () => {
+  const H = 3600e3;
+  const at = Date.parse("2026-12-04T13:30:00Z");
+  // hourly bars with ±0.1% wiggle before the release, then a 1% drop
+  const bars = (drop: number) => {
+    const out: { t: number; c: number }[] = [];
+    let c = 100;
+    for (let t = at - 60 * H - 30 * 60e3; t < at + 30 * H; t += H) {
+      c = t + H <= at ? 100 * (1 + (out.length % 2 ? 0.001 : -0.001)) : 100 * (1 + drop);
+      out.push({ t, c });
+    }
+    return out;
+  };
+
+  it("grades by the 4h move from the last close before the release", () => {
+    const g = c.gradeAsset({ dir: "down", note: "" }, at, bars(-0.01), at + 30 * H);
+    expect(g.p0At).toBeLessThanOrEqual(at);
+    expect(g.moves[4]).toBeLessThan(-0.8);
+    expect(g.moves[24]).toBeDefined();
+    expect(g.verdict).toBe("hit");
+    expect(c.gradeAsset({ dir: "up", note: "" }, at, bars(-0.01), at + 30 * H).verdict).toBe("miss");
+    expect(c.gradeAsset({ dir: "mixed", note: "" }, at, bars(-0.01), at + 30 * H).verdict).toBe("ungraded");
+  });
+
+  it("calls a move inside ordinary noise flat, and waits for the 4h bar", () => {
+    expect(c.gradeAsset({ dir: "down", note: "" }, at, bars(-0.0005), at + 30 * H).verdict).toBe("flat");
+    expect(c.gradeAsset({ dir: "down", note: "" }, at, bars(-0.01), at + 2 * H).verdict).toBe("pending");
+  });
+
+  it("takes the call only from analyses received before the event", async () => {
+    const ev = (dir: "up" | "down") => ({
+      ...clone(seed),
+      calendar: [{ id: "t-event", at: new Date(at).toISOString(), date: "x", event: "Test", impact: "XAU", bias: { XAU: { dir, note: dir } } },
+        ...clone(seed).calendar.slice(1)],
+    }) as unknown as import("@/lib/commodities").Analysis;
+    c.saveAnalysis(ev("down"), at - 5 * H);
+    c.saveAnalysis({ ...ev("up"), results: [{ id: "t-event", actual: "NFP +200K" }] }, at + 2 * H); // after: must not change the call
+    const row = c.listEvents().find((e) => e.id === "t-event")!;
+    expect(row.bias.XAU?.dir).toBe("down");
+    expect(row.callAt).toBe(at - 5 * H);
+    expect(row.result?.actual).toBe("NFP +200K");
+
+    const n = await c.gradeEvents(at + 30 * H, async () => bars(-0.01));
+    expect(n).toBeGreaterThan(0);
+    const graded = c.listEvents().find((e) => e.id === "t-event")!;
+    expect(graded.grades.XAU?.verdict).toBe("hit");
+    expect(graded.final).toBe(true);
+    expect(c.trackRecord([graded]).XAU).toMatchObject({ hit: 1, miss: 0 });
+  });
+});
