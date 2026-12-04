@@ -1,0 +1,254 @@
+{
+  "asOf": "2026-12-04",
+  "macro": {
+    "title": "Bối cảnh vĩ mô chung – yếu tố chi phối cả 3 mã",
+    "bias": "bearish",
+    "points": [
+      "Fed họp 8–9/12: CME FedWatch ~91,5–92,5% khả năng TĂNG 25bp, ~7,5–8,5% tăng 50bp (CNBC, FXEmpire); lãi suất hiện 3,75–4,00%. Cuối tháng 11 xác suất 25bp từng lên 96–99%, nay cược 50bp nhích lên.",
+      "Lợi suất Mỹ 10 năm ~5,09%, 2 năm ~4,88% (3/12) → bất lợi cho tài sản không sinh lãi (vàng, BTC).",
+      "USD lên đỉnh 21 tháng sáng 4/12 trước NFP – là lực kéo chính khiến vàng mất 1–2,3% trong phiên châu Á.",
+      "NFP tháng 11 công bố 20:30 VN tối nay (4/12): ADP chỉ +76K. Số mạnh → củng cố tăng lãi suất; số yếu → USD/lợi suất hạ, vàng có thể bật về ~3.700+.",
+      "Tuần sau: Fed 9/12 (rạng sáng 10/12 VN) kèm dot plot, rồi CPI tháng 11 ngày 10/12 – hai sự kiện liên tiếp, biên độ sẽ rất lớn."
+    ],
+    "sellLogic": "Môi trường Fed tăng lãi suất + USD mạnh + lợi suất >5% là nền tảng GIẢM giá cho cả vàng và BTC. Các nhịp tăng do tin bất ngờ (NFP yếu, địa chính trị) thường là cơ hội bán – trừ khi Fed đổi giọng.",
+    "risk": "NFP rất yếu hoặc CPI 10/12 hạ nhiệt → thị trường giảm cược tăng lãi suất 2027 → USD và lợi suất giảm → vàng/BTC hồi mạnh hơn dự kiến. Fed tăng nhưng phát tín hiệu dừng ('dovish hike') cũng là rủi ro cho lệnh sell."
+  },
+  "assets": {
+    "XAU": {
+      "name": "Vàng (XAU/USD)",
+      "bias": "bearish-short-term",
+      "verdict": "SELL các nhịp hồi ngắn hạn – nhưng nền dài hạn vẫn có lực mua",
+      "conviction": 3,
+      "summary": "Vàng giảm ~12% từ đỉnh 20 phiên (~4.158 GC) do Fed diều hâu, USD đỉnh 21 tháng và lợi suất >5%. Ngày 3/12 vàng bật lên ~3.770–3.780 nhờ dòng tiền trú ẩn khi crypto sập, nhưng sáng 4/12 đã mất 1–2,3% (spot ~3.645–3.690, GC ~3.662) khi USD mạnh lên trước NFP. RSI ~39, giá dưới SMA20 (~3.772) và SMA50 (~3.981) → xu hướng giảm còn nguyên. Ngắn hạn: chờ nhịp hồi (nhất là nếu NFP yếu) vào vùng kháng cự để sell trước Fed. Dài hạn: NHTW vẫn mua ròng, rủi ro Hormuz – chốt lời nhanh.",
+      "bear": [
+        "Fed gần như chắc chắn tăng lãi suất 9/12 (~92% 25bp, ~8% 50bp)",
+        "USD lên đỉnh 21 tháng ngày 4/12; lợi suất 10 năm ~5,09%",
+        "Giá dưới SMA20 và SMA50, cấu trúc đỉnh thấp dần; Invezz nhận diện mô hình cờ giảm (bearish flag) trước NFP",
+        "Goldman Sachs hạ dự báo cuối 2027 xuống 4.650 USD (lần 2 trong tháng) vì Fed diều hâu",
+        "ETF vàng toàn cầu giảm nắm giữ trong tháng 11",
+        "NFP mạnh có thể đẩy vàng về vùng 3.500"
+      ],
+      "bull": [
+        "NFP yếu có thể kéo vàng về ~3.700+ (Reuters/CNBC dẫn nhận định phân tích)",
+        "Ngân hàng trung ương mua ròng đều đặn (Goldman giả định ~60 tấn/tháng)",
+        "Rủi ro tàu chở dầu tại Hormuz + crypto bán tháo → dòng tiền trú ẩn",
+        "Morgan Stanley 5.250, BofA ~5.000 cho 2027"
+      ],
+      "levels": {
+        "sellZones": [
+          "3.770 – 3.820 (đỉnh hồi 3/12 + SMA20 ~3.772)",
+          "3.870 – 3.930 (kháng cự lớn)"
+        ],
+        "supports": [
+          "3.640 – 3.650 (đáy phiên 4/12)",
+          "3.560",
+          "3.425 – 3.470 (đáy 20 phiên / vùng cầu)"
+        ],
+        "note": "Giá spot và GC=F chênh nhau vài chục USD; dashboard dùng GC=F. ATR ngày ~126 USD → dừng lỗ phải đủ rộng."
+      },
+      "plan": "Không sell đuổi ở 3.650. Chờ hồi lên 3.770–3.820 (dễ xảy ra nếu NFP yếu) hoặc 3.870–3.930, có nến từ chối thì SELL; dừng lỗ trên 3.945; mục tiêu 3.690 → 3.650 → 3.470. Hủy kịch bản nếu đóng cửa ngày trên 3.950 hoặc lợi suất 10 năm rơi về dưới 4,9%. Không mở lệnh mới sát giờ NFP (20:30 VN 4/12) và Fed (rạng sáng 10/12)."
+    },
+    "BTC": {
+      "name": "Bitcoin (BTC/USD)",
+      "bias": "bearish",
+      "verdict": "Xu hướng GIẢM mạnh nhất trong 3 mã – chỉ sell khi hồi, không đuổi đáy",
+      "conviction": 4,
+      "summary": "BTC tiếp tục lập đáy mới: ~51.250 (giảm thêm ~2,9% sau cú sập ~12% ngày 3/12), thấp nhất từ 8/2024, cách đỉnh 20 phiên ~22%. Nguyên nhân: cảnh báo bảo mật (NSA/AI, lượng tử), ETF giao ngay rút ròng 715,6 triệu USD ngày 3/12 (FBTC riêng -203,6 triệu), tháng 11 rút kỷ lục ~6,2 tỷ USD, cộng Fed tăng lãi suất. RSI ~25 – quá bán sâu, giá cách SMA20 (~60.150) gần 9.000 USD → rủi ro nhịp hồi kỹ thuật mạnh rất cao. Một số báo cáo cho thấy thanh lý đang chậm lại. Xu hướng vẫn giảm nhưng KHÔNG sell đuổi; chỉ bán khi hồi về vùng gãy.",
+      "bear": [
+        "Câu chuyện bảo mật (NSA/AI, lượng tử) mới xuất hiện, khó tan nhanh",
+        "ETF rút ròng liên tục; 3/12 -715,6 triệu USD (lớn nhất từ 27/5), tháng 11 ~-6,2 tỷ USD",
+        "Funding vẫn dương/gần 0 và ~74% tài khoản đang long → còn nhiên liệu cho thanh lý",
+        "Fed tăng lãi suất + USD đỉnh 21 tháng",
+        "Mùa vụ: BTC giảm ở 4 trong 5 tháng 12 gần nhất; vùng đáy dự báo 47.200–56.200"
+      ],
+      "bull": [
+        "RSI ~25, giá xa SMA20 ~15% – dễ có short squeeze/nhịp hồi kỹ thuật",
+        "Thanh lý đang chậm lại, giá giữ được trên ~50.800–50.900",
+        "Polymarket định giá cuối năm 57.500–62.500 (cao hơn giá hiện tại)"
+      ],
+      "levels": {
+        "sellZones": [
+          "55.500 – 57.500 (vùng gãy giá 3/12)",
+          "59.500 – 61.000 (SMA20 + điểm khởi đầu cú sập)"
+        ],
+        "supports": [
+          "50.600 – 50.900 (đáy 20 phiên)",
+          "47.200 (dự báo đáy thấp)"
+        ],
+        "note": "ATR ngày ~3.250 USD; biên độ rất lớn – giảm khối lượng lệnh."
+      },
+      "plan": "Chờ hồi lên 55.500–57.500 hoặc 59.500–61.000, xác nhận ETF vẫn rút ròng thì SELL; dừng lỗ trên 62.500; mục tiêu 52.500 → 50.600 → 47.200. Hủy kịch bản nếu ETF mua ròng ≥3 phiên liên tiếp hoặc giá đóng cửa ngày trên SMA20 (~60.000+)."
+    },
+    "OIL": {
+      "name": "Dầu thô (WTI / Brent)",
+      "bias": "bearish-with-spikes",
+      "verdict": "Bán các cú tăng do tin Hormuz – nguồn cung cơ bản đang dư",
+      "conviction": 3,
+      "summary": "WTI ~83,75 (giảm thêm ~0,7%), Brent quanh 92–94 sau khi hạ từ ~95–96 đầu tuần. Tin thủy lôi/tấn công tàu ở Hormuz (ít nhất 18 tàu bị tấn công, xuất khẩu Trung Đông theo Kpler giảm còn ~15,9 triệu thùng/ngày tháng 11) đã đẩy giá lên nhưng bị bán ngược do tồn kho Mỹ tăng và sản lượng Mỹ kỷ lục. OPEC+ (29/11) hoãn quyết định sản lượng 2027 tới 6/6/2027, giữ mục tiêu tới hết tháng 3; Rystad ước dư cung tới 3,8 triệu thùng/ngày quý 1/2027. Cấu trúc 'sell the spike' vẫn hợp lệ.",
+      "bear": [
+        "Sản lượng dầu Mỹ kỷ lục; tồn kho thô Mỹ tăng",
+        "Rystad: dư cung có thể tới 3,8 triệu thùng/ngày quý 1/2027",
+        "OPEC+ chia rẽ (Iraq, Kazakhstan đòi hạn ngạch cao hơn; UAE đã rời OPEC từ 1/5/2026)",
+        "Fed tăng lãi suất + USD mạnh làm yếu nhu cầu",
+        "Giá dưới SMA20 (~85,1) và SMA50 (~91,4), xu hướng giảm"
+      ],
+      "bull": [
+        "Tấn công tàu/thủy lôi ở Hormuz – phần bù rủi ro có thể bùng lại bất cứ lúc nào",
+        "Dòng dầu qua Hormuz mới chỉ ~80% mức trước chiến tranh; xuất khẩu Trung Đông giảm mạnh",
+        "OPEC+ giữ nguyên mục tiêu, không tăng cung trong quý 1/2027"
+      ],
+      "levels": {
+        "sellZones": [
+          "WTI 86,5 – 89 / Brent 95 – 97 (đỉnh tin Hormuz)",
+          "Brent 99 – 100 nếu có leo thang mới"
+        ],
+        "supports": [
+          "WTI 82 – 83 / Brent 90",
+          "WTI 79 – 80 (đáy 20 phiên)"
+        ],
+        "note": "Dashboard dùng WTI (CL=F). ATR ngày ~3,3 USD."
+      },
+      "plan": "Chờ tin địa chính trị đẩy WTI lên 86,5–89 (Brent 95–97); nếu không có xác nhận thiệt hại nguồn cung thực thì SELL; dừng lỗ trên WTI 91; mục tiêu 84 → 82 → 80. Hủy kịch bản nếu Hormuz bị phong tỏa thực sự hoặc EIA báo tồn kho giảm mạnh nhiều tuần liên tiếp."
+    }
+  },
+  "calendar": [
+    {
+      "date": "04/12 (T6) 20:30 VN",
+      "event": "Bảng lương phi nông nghiệp Mỹ (NFP) tháng 11",
+      "impact": "XAU, BTC – rất cao"
+    },
+    {
+      "date": "09/12 (T4) 22:30 VN",
+      "event": "Tồn kho dầu thô EIA hàng tuần",
+      "impact": "OIL – cao"
+    },
+    {
+      "date": "09/12 (rạng sáng 10/12, 2:00 VN)",
+      "event": "Fed công bố lãi suất + dot plot + họp báo",
+      "impact": "Cả 3 – rất cao"
+    },
+    {
+      "date": "10/12 (T5) 20:30 VN",
+      "event": "CPI Mỹ tháng 11 + đơn trợ cấp thất nghiệp",
+      "impact": "XAU, BTC – rất cao"
+    },
+    {
+      "date": "11/12 (T6) 22:00 VN",
+      "event": "Niềm tin tiêu dùng ĐH Michigan (sơ bộ)",
+      "impact": "XAU, BTC – trung bình"
+    },
+    {
+      "date": "Liên tục",
+      "event": "Dòng tiền ETF Bitcoin (SoSoValue, Farside)",
+      "impact": "BTC – cao"
+    },
+    {
+      "date": "Liên tục",
+      "event": "Tin eo biển Hormuz / phí bảo hiểm tàu chở dầu",
+      "impact": "OIL, XAU – cao"
+    }
+  ],
+  "sources": [
+    {
+      "name": "CNBC – Gold eases as dollar firms ahead of payrolls 04/12",
+      "url": "https://www.cnbc.com/2026/12/04/gold-eases-as-dollar-firms-ahead-of-us-payrolls-data.html"
+    },
+    {
+      "name": "Business Recorder – Gold eases ahead of US payrolls",
+      "url": "https://www.brecorder.com/news/40452071/gold-eases-as-dollar-firms-ahead-of-us-payrolls-data"
+    },
+    {
+      "name": "Invezz – Gold bearish flag ahead of NFP",
+      "url": "https://invezz.com/news/2026/12/04/gold-price-forecast-bearish-flag-forms-ahead-of-us-nonfarm-payrolls-data/"
+    },
+    {
+      "name": "FinScans – Gold slips below 3,700, USD 21-month high",
+      "url": "https://finscans.com/news/2026/12/04/gold-slips-below-3700-as-us-dollar-hits-21-month-high-ahead"
+    },
+    {
+      "name": "FXEmpire – Gold & silver forecast before NFP",
+      "url": "https://www.fxempire.com/forecasts/article/gold-xauusd-silver-price-forecast-dollar-firms-before-us-nfp-can-gold-hold-3653-1649716"
+    },
+    {
+      "name": "CryptoTimes – BTC hits 2-year low near 51K",
+      "url": "https://www.cryptotimes.io/2026/12/04/bitcoin-price-crash-btc-hits-2-year-low-near-51k-after-ai-warning/"
+    },
+    {
+      "name": "Crypto Briefing – Fidelity ETF outflows",
+      "url": "https://cryptobriefing.com/fidelity-etf-bitcoin-ether-outflows/"
+    },
+    {
+      "name": "Investing.com – OPEC+ delays 2027 output decisions",
+      "url": "https://www.investing.com/news/commodities-news/opec-set-to-keep-q1-2027-oil-output-targets-unchanged-reuters-5054554"
+    },
+    {
+      "name": "OGJ – OPEC+ defers 2027 output decision",
+      "url": "https://ogj.com/general-interest/economics-markets/news/55421942/opec-defers-2027-output-decision-amid-production-capacity-disputes"
+    },
+    {
+      "name": "FinScans – Oil slips amid Hormuz tensions 03/12",
+      "url": "https://finscans.com/news/2026/12/03/oil-prices-slip-to-8660-and-9472-amidst-strait-of-hormuz"
+    },
+    {
+      "name": "Invezz – Brent slips below $94",
+      "url": "https://invezz.com/in/news/2026/12/03/oil-price-today-brent-slips-below-dollar94-as-traders-shrug-off-hormuz-risks/"
+    },
+    {
+      "name": "Jorgai – Economic calendar Dec 7–11, 2026",
+      "url": "https://jorgai.com/blog/stock-market-week-december-7-2026"
+    },
+    {
+      "name": "FedRateCalc – December 2026 US economic calendar",
+      "url": "https://fedratecalc.com/us-economic-calendar/december-2026/"
+    },
+    {
+      "name": "ATFX – Daily market highlight 04/12",
+      "url": "https://www.atfxcapital.com/en/analysis/market-news/20261204-daily-market-highlight"
+    },
+    {
+      "name": "Seeking Alpha – Goldman gold $4,650 end-2027",
+      "url": "https://seekingalpha.com/news/4673937-gold-seen-grinding-higher-to-4650oz-by-year-end-2027-on-central-bank-buying---goldman"
+    },
+    {
+      "name": "CNBC – Treasury yields, Fed decision 03/12",
+      "url": "https://www.cnbc.com/2026/12/03/treasury-yields-bonds-fed.html"
+    },
+    {
+      "name": "FXEmpire – December Fed hike bets",
+      "url": "https://www.fxempire.com/forecasts/article/interest-rate-forecast-december-fed-hike-bets-support-us-dollar-1646310"
+    },
+    {
+      "name": "KuCoin – Crypto daily report 04/12",
+      "url": "https://kucoin.com/news/articles/crypto-daily-market-report-december-4-2026"
+    },
+    {
+      "name": "IG – Bitcoin crashes on quantum fears & ETF outflows",
+      "url": "https://www.ig.com/uk/news-and-trade-ideas/bitcoin-price-crashes-10-as-quantum-computing-fears-and-etf-outflows-hit-crypto-261203"
+    },
+    {
+      "name": "TokenPost – ETF outflows $715.6M",
+      "url": "https://www.tokenpost.com/news/investing/68168"
+    },
+    {
+      "name": "CoinEdition – BTC fell in 4 of last 5 Decembers",
+      "url": "https://coinedition.com/bitcoin-price-prediction-december-2026-btc-fell-in-four-of-the-last-five-decembers-so-what-now/"
+    },
+    {
+      "name": "Finbold – Polymarket BTC Dec 31",
+      "url": "https://finbold.com/crypto-markets-set-bitcoin-price-for-december-31-2026/"
+    },
+    {
+      "name": "Nation Thailand – Brent falls 2.5% on record US output",
+      "url": "https://www.nationthailand.com/news/world/40074244"
+    },
+    {
+      "name": "EnergyNow – Oil retreats on inventories & record output",
+      "url": "https://energynow.com/2026/12/oil-prices-retreat-as-rising-u-s-crude-inventories-and-record-production-offset-middle-east-supply-risks/"
+    },
+    {
+      "name": "CNBC – Oil extends rally on Gulf shipping attacks 02/12",
+      "url": "https://www.cnbc.com/2026/12/02/oil-price-shipping-hormuz-wti-brent.html"
+    }
+  ],
+  "generatedAt": "2026-12-04T07:49:42.634Z"
+}

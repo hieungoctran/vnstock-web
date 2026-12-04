@@ -6,11 +6,11 @@ import { mailEnabled } from "@/lib/mail";
 import { botEnabled } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
-const EXPECTED = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SMTP_USER", "SMTP_PASS", "SMTP_URL", "TELEGRAM_BOT_TOKEN"];
+const EXPECTED = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SMTP_USER", "SMTP_PASS", "SMTP_URL", "TELEGRAM_BOT_TOKEN", "ANALYSIS_TOKEN"];
 
 export async function GET() {
   const set = Object.fromEntries(EXPECTED.map((k) => [k, !!process.env[k]?.trim()]));
   const lookalikes = Object.keys(process.env)
-    .filter((k) => /google|smtp|telegram|client_?(id|secret)/i.test(k) && !EXPECTED.includes(k));
-  return NextResponse.json({ google: googleEnabled(), email: mailEnabled(), telegram: botEnabled(), set, lookalikes });
+    .filter((k) => /google|smtp|telegram|client_?(id|secret)|analysis/i.test(k) && !EXPECTED.includes(k));
+  return NextResponse.json({ google: googleEnabled(), email: mailEnabled(), telegram: botEnabled(), analysisPush: set.ANALYSIS_TOKEN, set, lookalikes });
 }

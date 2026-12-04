@@ -3,6 +3,7 @@
 //   A fresh deploy scans the whole market; a scan cut short by a restart resumes where it stopped;
 //   each weekday after 16:00 the market is rescanned;
 // - daily cleanup of long-expired cache rows;
+// - the gold / bitcoin / oil news desk refreshed every 10 minutes;
 // - email / Telegram alerts for watched stocks whose zone or signal changed at the close.
 import { listScores, purgeExpired } from "./cache";
 import { getStockList } from "./providers";
@@ -10,6 +11,7 @@ import { runScan, scanStatus } from "./scan";
 import { dispatchAlerts } from "./alerts";
 import { mailEnabled, sendMail } from "./mail";
 import { botEnabled, telegramSender } from "./telegram";
+import { getDesk } from "./commodities";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 const CLOSE_HOUR_VN = 16;
@@ -36,6 +38,8 @@ async function tick() {
       lastPurgeDay = day;
       console.log(`[scheduler] purged ${purgeExpired(7)} expired cache rows`);
     }
+    // keep the gold / bitcoin / oil desk warm so visitors never wait for ~30 feeds
+    getDesk().catch((e) => console.warn("[scheduler] hang-hoa:", e.message));
     if (scanStatus().running) return;
 
     const total = (await getStockList()).length;
