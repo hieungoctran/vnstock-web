@@ -13,7 +13,9 @@ const COLS: { k: Key; l: string; num?: boolean }[] = [
   { k: "pe", l: "P/E", num: true }, { k: "pb", l: "P/B", num: true }, { k: "roe", l: "ROE", num: true },
 ];
 
-const sel = "rounded-md border border-line bg-panel px-2 py-1.5 text-sm outline-none focus:border-accent";
+const sel = "min-w-0 rounded-md border border-line bg-panel px-2 py-1.5 text-sm outline-none focus:border-accent";
+// columns left out on phones, where the table scrolls sideways
+const DESKTOP_ONLY = new Set<Key>(["floor", "industry"]);
 
 export default function Screener() {
   const [rows, setRows] = useState<ScoreRow[] | null>(null);
@@ -56,8 +58,8 @@ export default function Screener() {
         <span className="text-sm text-mute">{rows ? `${view.length} / ${rows.length} mã` : "Đang tải…"}</span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mã / tên" className={`${sel} w-36`} />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mã / tên" className={`${sel} col-span-2 sm:w-36`} />
         <select value={floor} onChange={(e) => setFloor(e.target.value)} className={sel}>
           <option value="">Mọi sàn</option><option>HOSE</option><option>HNX</option><option>UPCOM</option>
         </select>
@@ -84,12 +86,12 @@ export default function Screener() {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-line bg-panel">
-        <table className="w-full text-sm">
+        <table className="sticky-col w-full text-sm [--sticky-head:var(--color-panel-2)]">
           <thead className="sticky top-0 bg-panel-2 text-xs text-mute">
             <tr>
               {COLS.map((c) => (
                 <th key={c.k} onClick={() => setSort((s) => ({ k: c.k, dir: s.k === c.k ? (-s.dir as 1 | -1) : c.num ? -1 : 1 }))}
-                  className={`cursor-pointer select-none px-3 py-2 whitespace-nowrap hover:text-ink ${c.num ? "text-right" : "text-left"}`}>
+                  className={`cursor-pointer select-none px-3 py-2 whitespace-nowrap hover:text-ink ${c.num ? "text-right" : "text-left"} ${DESKTOP_ONLY.has(c.k) ? "hidden sm:table-cell" : ""}`}>
                   {c.l}{sort.k === c.k ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
                 </th>
               ))}
@@ -99,9 +101,9 @@ export default function Screener() {
             {view.slice(0, 500).map((r) => (
               <tr key={r.code} className="border-t border-line/60 hover:bg-panel-2">
                 <td className="px-3 py-1.5"><Link href={`/co-phieu/${r.code}`} className="font-semibold hover:text-accent">{r.code}</Link>
-                  <div className="max-w-48 truncate text-[11px] text-mute">{r.name}</div></td>
-                <td className="px-3 text-mute">{r.floor}</td>
-                <td className="max-w-40 truncate px-3 text-mute">{r.industry ?? "—"}</td>
+                  <div className="max-w-28 truncate text-[11px] text-mute sm:max-w-48">{r.name}</div></td>
+                <td className="hidden px-3 text-mute sm:table-cell">{r.floor}</td>
+                <td className="hidden max-w-40 truncate px-3 text-mute sm:table-cell">{r.industry ?? "—"}</td>
                 <td className="num px-3 text-right">{nf(r.close)}</td>
                 <td className={`num px-3 text-right ${tone(r.change_pct)}`}>{pf(r.change_pct, 1, true)}</td>
                 <td className="num px-3 text-right">{ty(r.avg_value)}</td>

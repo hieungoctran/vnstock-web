@@ -34,3 +34,23 @@ body { background: var(--color-bg); color: var(--color-ink); }
 .article blockquote { border-left: 3px solid var(--color-line); padding-left: 1em; color: var(--color-mute); }
 @keyframes flash { from { background: rgb(96 165 250 / .18); } to { background: transparent; } }
 .flash { animation: flash 3s ease-out; }
+
+/* ---- phones ---- */
+/* iOS zooms the page when a focused field's text is under 16px */
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+/* touch screens: buttons tall enough to hit with a finger */
+@media (pointer: coarse) {
+  button, select, [role="button"] { min-height: 2.25rem; }
+  input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
+}
+/* wide tables that scroll sideways keep their first column (the ticker) in view */
+.sticky-col th:first-child, .sticky-col td:first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--color-panel);
+  box-shadow: 1px 0 0 var(--color-line);
+}
+.sticky-col thead th:first-child { background: var(--sticky-head, var(--color-panel)); z-index: 2; }
+/* rows of pills that scroll sideways on phones: no visible scrollbar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

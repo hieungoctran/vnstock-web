@@ -17,13 +17,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi">
       <body className="min-h-screen font-sans antialiased">
         <Suspense fallback={null}><NavProgress /></Suspense>
-        <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+        <header className="z-30 border-b border-line bg-bg/90 backdrop-blur sm:sticky sm:top-0">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5 sm:py-3">
             <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
               <span className="grid h-7 w-7 place-items-center rounded-md bg-accent/15 text-accent">◆</span>
               VN Stock Lens
             </Link>
-            <span className="h-6 w-px bg-line" aria-hidden />
+            <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
             <NavLinks />
             <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
               <div className="min-w-0 flex-1 sm:w-80"><SearchBox /></div>

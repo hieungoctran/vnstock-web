@@ -48,10 +48,10 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc vùng">
+      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Lọc vùng">
         {FILTERS.map((x) => (
           <button key={x.k} onClick={() => setF(x.k)} aria-pressed={f === x.k}
-            className={`rounded-lg border px-3 py-1 text-xs ${f === x.k ? "border-accent/40 bg-accent/15 text-accent" : "border-line text-mute hover:text-ink"}`}>
+            className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs ${f === x.k ? "border-accent/40 bg-accent/15 text-accent" : "border-line text-mute hover:text-ink"}`}>
             {x.label} <span className="opacity-60">{counts[x.k]}</span>
           </button>
         ))}
@@ -59,7 +59,28 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
       {view.length === 0 ? (
         <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Hôm nay chưa có mã nào ở vùng này."}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* phones: one compact card per stock instead of a wide table */}
+        <ul className="divide-y divide-line/50 sm:hidden">
+          {shown.map((r) => (
+            <li key={r.code}>
+              <Link href={`/co-phieu/${r.code}`} className="block py-2 active:bg-panel-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-semibold">{r.code}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-mute">{r.company}</span>
+                  <span className="num text-sm">{nf(r.close)}</span>
+                  <span className={`num w-12 text-right text-xs ${tone(r.changePct)}`}>{pf(r.changePct, 1, true)}</span>
+                </div>
+                <div className="mt-1 flex items-center gap-2 text-xs">
+                  <ZoneBadge zone={r.zone} size="sm" />
+                  <span className={`num font-semibold ${TONE[groupOf(r.zone)]}`}>{r.zoneScore}</span>
+                  <span className={`ml-auto ${groupOf(r.zone) === "WATCH" ? "text-mute" : TONE[groupOf(r.zone)]}`}>{ACTION[r.zone] ?? ""}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="text-left text-[11px] text-mute">
               <tr className="border-b border-line">
@@ -89,6 +110,7 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
             </tbody>
           </table>
         </div>
+        </>
       )}
       {view.length > shown.length && (
         <p className="text-right text-[11px] text-mute">

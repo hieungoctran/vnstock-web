@@ -47,17 +47,17 @@ export default async function Home() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {idx.map(({ s, n, bars }) => {
           const l = bars.at(-1), p = bars.at(-2);
           const chg = l && p ? l.close / p.close - 1 : 0;
           return (
-            <div key={s} className="rounded-xl border border-line bg-panel p-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-sm text-mute">{n}</span>
-                <span className={`num text-sm ${tone(chg)}`}>{pf(chg, 2, true)}</span>
+            <div key={s} className="min-w-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-xs text-mute sm:text-sm">{n}</span>
+                <span className={`num text-xs sm:text-sm ${tone(chg)}`}>{pf(chg, 2, true)}</span>
               </div>
-              <div className="num mt-1 text-2xl font-semibold">{nf(l?.close)}</div>
+              <div className="num mt-1 text-xl font-semibold sm:text-2xl">{nf(l?.close)}</div>
               <div className="mt-2"><SeriesChart data={bars.map((b) => ({ time: b.time, value: b.close }))} kind="area" color={chg >= 0 ? "#22c55e" : "#ef4444"} height={70} /></div>
             </div>
           );
@@ -122,9 +122,9 @@ function TopList({ horizon, note, signal, rows, k, names, scanning }: {
       </header>
       {rows.length === 0 ? <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Không có mã nào."}</p> : (
         <table className="w-full table-fixed text-sm">
-          <colgroup><col className="w-12" /><col /><col className="w-16" /><col className="w-16" /><col className="w-12" /></colgroup>
+          <colgroup><col className="w-14 sm:w-12" /><col className="hidden sm:table-column" /><col /><col className="w-16" /><col className="w-12" /></colgroup>
           <thead className="text-left text-[11px] text-mute">
-            <tr><th className="pb-1 font-normal">Mã</th><th className="pb-1 font-normal">Công ty</th><th className="pb-1 text-right font-normal">Giá</th><th className="pb-1 text-right font-normal">+/−</th><th className="pb-1 text-right font-normal">Điểm</th></tr>
+            <tr><th className="pb-1 font-normal">Mã</th><th className="hidden pb-1 font-normal sm:table-cell">Công ty</th><th className="pb-1 text-right font-normal">Giá</th><th className="pb-1 text-right font-normal">+/−</th><th className="pb-1 text-right font-normal">Điểm</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => {
@@ -132,7 +132,7 @@ function TopList({ horizon, note, signal, rows, k, names, scanning }: {
               return (
                 <tr key={r.code} className="group border-t border-line/60">
                   <td className="py-1.5"><Link href={`/co-phieu/${r.code}`} className="font-semibold group-hover:text-accent">{r.code}</Link></td>
-                  <td className="truncate pr-2 text-mute" title={full}>
+                  <td className="hidden truncate pr-2 text-mute sm:table-cell" title={full}>
                     <Link href={`/co-phieu/${r.code}`} className="group-hover:text-ink">{shortCompany(full)}</Link>
                   </td>
                   <td className="num text-right">{nf(r.close)}</td>

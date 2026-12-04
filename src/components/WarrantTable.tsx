@@ -78,10 +78,10 @@ export default function WarrantTable({ underlyings, initial }: { underlyings: { 
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
+            <table className="sticky-col w-full min-w-[820px] text-sm">
               <thead className="text-left text-[11px] text-mute">
                 <tr className="border-b border-line">
-                  <th className="py-1.5 font-normal">Mã CW</th><th className="font-normal">TCPH</th>
+                  <th className="py-1.5 pr-3 font-normal">Mã CW</th><th className="font-normal">TCPH</th>
                   <th className="text-right font-normal">Giá CW</th><th className="text-right font-normal">+/−</th>
                   <th className="text-right font-normal">KL</th><th className="text-right font-normal">Giá thực hiện</th>
                   <th className="text-right font-normal">Tỷ lệ</th><th className="text-right font-normal" title="Giá cơ sở cần đạt khi đáo hạn để người mua CW hòa vốn">Giá hòa vốn</th>
@@ -92,7 +92,7 @@ export default function WarrantTable({ underlyings, initial }: { underlyings: { 
               <tbody>
                 {sorted.map((r) => (
                   <tr key={r.code} className="border-b border-line/50">
-                    <td className="py-1.5 font-semibold" title={r.name}>{r.code}</td>
+                    <td className="py-1.5 pr-3 font-semibold" title={r.name}>{r.code}</td>
                     <td className="text-mute">{r.issuer}</td>
                     <td className="num text-right">{nf(r.price, 0)}</td>
                     <td className={`num text-right text-xs ${(r.changePct ?? 0) > 0 ? "text-up" : (r.changePct ?? 0) < 0 ? "text-down" : "text-ref"}`}>{pf(r.changePct, 1, true)}</td>

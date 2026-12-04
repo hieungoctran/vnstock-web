@@ -1,6 +1,7 @@
 import type { Signal } from "@/lib/types";
 
-export function SignalBadge({ signal, size = "md" }: { signal: Signal | string; size?: "sm" | "md" | "lg" }) {
+/** `short`: on phones show only the Vietnamese word (for narrow cards). */
+export function SignalBadge({ signal, size = "md", short = false }: { signal: Signal | string; size?: "sm" | "md" | "lg"; short?: boolean }) {
   const map: Record<string, string> = {
     BUY: "bg-up/15 text-up border-up/40",
     SELL: "bg-down/15 text-down border-down/40",
@@ -9,8 +10,9 @@ export function SignalBadge({ signal, size = "md" }: { signal: Signal | string; 
   const label: Record<string, string> = { BUY: "Mua", SELL: "Bán", HOLD: "Theo dõi" };
   const pad = size === "lg" ? "px-3 py-1 text-base" : size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-xs";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md border font-semibold ${pad} ${map[signal] ?? ""}`}>
-      {signal} <span className="font-normal opacity-80">· {label[signal] ?? ""}</span>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border font-semibold ${pad} ${map[signal] ?? ""}`}>
+      <span className={short ? "hidden sm:inline" : ""}>{signal}</span>
+      <span className={short ? "sm:font-normal sm:opacity-80" : "font-normal opacity-80"}><span className={short ? "hidden sm:inline" : ""}>· </span>{label[signal] ?? ""}</span>
     </span>
   );
 }

@@ -53,7 +53,30 @@ export default function WatchlistManager({ rows, limit }: { rows: WatchRow[]; li
       {rows.length === 0 ? (
         <p className="py-4 text-sm text-mute">Chưa theo dõi mã nào. Nhập mã ở trên, hoặc bấm <b>☆ Theo dõi</b> trên trang của một cổ phiếu.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* phones: one card per stock */}
+        <ul className="divide-y divide-line/50 sm:hidden">
+          {rows.map((r) => (
+            <li key={r.code} className="py-2.5">
+              <div className="flex items-baseline gap-2">
+                <Link href={`/co-phieu/${r.code}`} className="font-semibold">{r.code}</Link>
+                <span className="min-w-0 flex-1 truncate text-xs text-mute">{r.company}</span>
+                <span className="num text-sm">{nf(r.close)}</span>
+                <span className={`num w-12 text-right text-xs ${tone(r.changePct ?? 0)}`}>{pf(r.changePct, 1, true)}</span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {r.zone && <ZoneBadge zone={r.zone} size="sm" />}
+                {r.shortSignal && <span className="flex items-center gap-1 text-[11px] text-mute">NH <SignalBadge signal={r.shortSignal} size="sm" short /></span>}
+                {r.longSignal && <span className="flex items-center gap-1 text-[11px] text-mute">DH <SignalBadge signal={r.longSignal} size="sm" short /></span>}
+                <button onClick={() => run(fetch(`/api/watchlist?code=${r.code}`, { method: "DELETE" }))} disabled={busy}
+                  className="ml-auto rounded-md border border-line px-3 text-xs text-mute active:bg-down/10" aria-label={`Bỏ theo dõi ${r.code}`}>
+                  Bỏ
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="text-left text-[11px] text-mute">
               <tr className="border-b border-line">
@@ -83,6 +106,7 @@ export default function WatchlistManager({ rows, limit }: { rows: WatchRow[]; li
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

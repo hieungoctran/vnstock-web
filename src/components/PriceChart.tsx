@@ -87,6 +87,8 @@ export default function PriceChart({ symbol, bars: initial, height = 520 }: { sy
     if (!ref.current) return;
     const chart = createChart(ref.current, {
       ...chartTheme, autoSize: true, height,
+      // a vertical swipe on a phone scrolls the page; horizontal swipe still pans, pinch still zooms
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       timeScale: { ...chartTheme.timeScale, timeVisible: intraday, secondsVisible: false },
     });
     chartRef.current = chart;

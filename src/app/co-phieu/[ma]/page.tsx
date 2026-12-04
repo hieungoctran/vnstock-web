@@ -85,7 +85,7 @@ function Header({ b, a, watch }: { b: StockBundle; a: Analysis | null; watch: { 
         <div className="mt-3"><WatchButton code={b.info.code} {...watch} /></div>
       </div>
       {a && (
-        <div className="grid w-full gap-2.5 sm:w-auto sm:grid-cols-3">
+        <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:gap-2.5">
           <VerdictCard title="Ngắn hạn · 1–4 tuần" r={a.short} />
           <VerdictCard title="Dài hạn · 6–12 tháng+" r={a.long} />
           <ZoneCard z={a.zone} />
@@ -105,11 +105,11 @@ function ZoneCard({ z }: { z: ZoneResult }) {
 
 function GaugeCard({ title, badge, note, children }: { title: string; badge: React.ReactNode; note: string; children: React.ReactNode }) {
   return (
-    <div className="flex w-full flex-col items-center rounded-xl border border-line bg-panel px-3 pb-2.5 pt-2.5 sm:w-44">
-      <div className="w-full text-[11px] text-mute">{title}</div>
+    <div className="flex w-full min-w-0 flex-col items-center rounded-xl border border-line bg-panel px-1.5 pb-2 pt-2 sm:w-44 sm:px-3 sm:pb-2.5 sm:pt-2.5">
+      <div className="w-full text-center text-[10px] leading-tight text-mute sm:text-left sm:text-[11px]">{title}</div>
       <div className="mt-0.5 w-full max-w-[140px]">{children}</div>
       <div className="mt-1.5">{badge}</div>
-      <div className="mt-1 text-center text-[10px] leading-snug text-mute">{note}</div>
+      <div className="mt-1 hidden text-center text-[10px] leading-snug text-mute sm:block">{note}</div>
     </div>
   );
 }
@@ -128,7 +128,7 @@ function ZoneBar({ value }: { value: number }) {
 
 function VerdictCard({ title, r }: { title: string; r: ScoreResult }) {
   return (
-    <GaugeCard title={title} badge={<SignalBadge signal={r.signal} size="sm" />} note={`Độ phủ dữ liệu ${Math.round(r.coverage * 100)}%`}>
+    <GaugeCard title={title} badge={<SignalBadge signal={r.signal} size="sm" short />} note={`Độ phủ dữ liệu ${Math.round(r.coverage * 100)}%`}>
       <Gauge value={r.score} segments={SCORE_SEGMENTS} label={title} />
     </GaugeCard>
   );
