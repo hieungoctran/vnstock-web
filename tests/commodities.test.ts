@@ -65,6 +65,11 @@ describe("daily analysis", () => {
     const errs = c.checkAnalysis(bad);
     expect(errs).toEqual(expect.arrayContaining([expect.stringContaining("asOf"), expect.stringContaining("BTC.conviction"), expect.stringContaining("sources")]));
     expect(c.checkAnalysis(null)).not.toEqual([]);
+    const badBias = clone(seed) as { calendar: { bias?: unknown }[] };
+    badBias.calendar[0].bias = { XAU: { dir: "sideways", note: "x" } };
+    expect(c.checkAnalysis(badBias).join()).toContain("bias");
+    delete badBias.calendar[0].bias; // bias is optional (older analyses have none)
+    expect(c.checkAnalysis(badBias)).toEqual([]);
   });
 
   it("serves the bundled copy until a newer one is saved, never an older one", () => {

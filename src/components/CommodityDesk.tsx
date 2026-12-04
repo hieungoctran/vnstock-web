@@ -5,7 +5,7 @@ import {
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chartTheme } from "@/components/PriceChart";
-import type { Analysis, Asset, Candle, Desk, Frame, PlanState, PriceInfo, PriceResult, Quote, SellPlan } from "@/lib/commodities";
+import type { Analysis, Asset, BiasDir, Candle, Desk, Frame, PlanState, PriceInfo, PriceResult, Quote, SellPlan } from "@/lib/commodities";
 
 const ASSETS: Asset[] = ["XAU", "BTC", "OIL"];
 const LABEL: Record<Asset, { pair: string; name: string }> = {
@@ -225,7 +225,7 @@ export default function CommodityDesk({ initialDesk, initialAnalysis }: { initia
 
         <section className="min-w-0 rounded-xl border border-line bg-panel p-3 sm:p-4">
           <h3 className="mb-2 text-sm font-semibold">Lịch sự kiện cần canh cho {cur}</h3>
-          <Calendar items={an.calendar.filter((c) => c.impact.includes(cur) || c.impact.startsWith("Cả 3"))} />
+          <Calendar asset={cur} items={an.calendar.filter((c) => c.impact.includes(cur) || c.impact.startsWith("Cả 3"))} />
         </section>
       </div>
 
@@ -287,17 +287,30 @@ function Stat({ k, v }: { k: string; v: string }) {
   return <div className="rounded-md bg-panel-2 px-2 py-1.5 text-mute">{k}<b className="num block text-[13px] text-ink">{v}</b></div>;
 }
 
-function Calendar({ items }: { items: Analysis["calendar"] }) {
+const BIAS: Record<BiasDir, { label: string; cls: string }> = {
+  up: { label: "▲ Nghiêng tăng", cls: "border-up/50 bg-up/10 text-up" },
+  down: { label: "▼ Nghiêng giảm", cls: "border-down/50 bg-down/10 text-down" },
+  mixed: { label: "↕ Hai chiều", cls: "border-ref/50 bg-ref/10 text-ref" },
+};
+
+function Calendar({ items, asset }: { items: Analysis["calendar"]; asset: Asset }) {
   if (!items.length) return <p className="text-sm text-mute">Không có sự kiện đáng chú ý.</p>;
   return (
     <ul className="divide-y divide-line/60 text-sm">
-      {items.map((c, i) => (
-        <li key={i} className="py-2">
-          <div className="text-xs font-medium text-accent">{c.date}</div>
-          <div className="mt-0.5">{c.event}</div>
-          <div className="text-xs text-mute">Ảnh hưởng: {c.impact}</div>
-        </li>
-      ))}
+      {items.map((c, i) => {
+        const b = c.bias?.[asset];
+        return (
+          <li key={i} className="py-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="text-xs font-medium text-accent">{c.date}</div>
+              {b && <span className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${BIAS[b.dir].cls}`}>{asset} {BIAS[b.dir].label}</span>}
+            </div>
+            <div className="mt-0.5">{c.event}</div>
+            <div className="text-xs text-mute">Ảnh hưởng: {c.impact}</div>
+            {b && <p className="mt-1 text-xs leading-relaxed text-ink/80">{b.note}</p>}
+          </li>
+        );
+      })}
     </ul>
   );
 }

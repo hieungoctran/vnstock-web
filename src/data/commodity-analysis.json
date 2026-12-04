@@ -115,37 +115,103 @@
     {
       "date": "04/12 (T6) 20:30 VN",
       "event": "Bảng lương phi nông nghiệp Mỹ (NFP) tháng 11",
-      "impact": "XAU, BTC – rất cao"
+      "impact": "XAU, BTC – rất cao",
+      "bias": {
+        "XAU": {
+          "dir": "up",
+          "note": "ADP chỉ +76K nên NFP dễ yếu → USD, lợi suất hạ, vàng hồi về 3.700–3.780 (vùng chờ sell). NFP mạnh thì ngược lại: vàng giảm tiếp."
+        },
+        "BTC": {
+          "dir": "up",
+          "note": "NFP yếu → lợi suất hạ, BTC có nhịp hồi kỹ thuật. NFP mạnh → củng cố Fed tăng lãi suất, BTC thủng 50.000."
+        }
+      }
     },
     {
       "date": "09/12 (T4) 22:30 VN",
       "event": "Tồn kho dầu thô EIA hàng tuần",
-      "impact": "OIL – cao"
+      "impact": "OIL – cao",
+      "bias": {
+        "OIL": {
+          "dir": "down",
+          "note": "Bối cảnh dư cung: tồn kho tăng → WTI giảm về 82–84. Chỉ khi tồn kho giảm mạnh bất ngờ thì dầu mới hồi."
+        }
+      }
     },
     {
       "date": "09/12 (rạng sáng 10/12, 2:00 VN)",
       "event": "Fed công bố lãi suất + dot plot + họp báo",
-      "impact": "Cả 3 – rất cao"
+      "impact": "Cả 3 – rất cao",
+      "bias": {
+        "XAU": {
+          "dir": "down",
+          "note": "Tăng 25bp gần như đã định giá (~92%). Dot plot/họp báo diều hâu → USD mạnh, vàng giảm. Tín hiệu tạm dừng tăng → vàng hồi mạnh."
+        },
+        "BTC": {
+          "dir": "down",
+          "note": "Lãi suất cao lâu hơn bất lợi cho tài sản rủi ro. Bất ngờ tăng 50bp → bán tháo; tín hiệu tạm dừng → hồi."
+        },
+        "OIL": {
+          "dir": "down",
+          "note": "Ảnh hưởng gián tiếp: USD mạnh và lo ngại nhu cầu kéo dầu giảm nhẹ, yếu hơn tác động lên vàng/BTC."
+        }
+      }
     },
     {
       "date": "10/12 (T5) 20:30 VN",
       "event": "CPI Mỹ tháng 11 + đơn trợ cấp thất nghiệp",
-      "impact": "XAU, BTC – rất cao"
+      "impact": "XAU, BTC – rất cao",
+      "bias": {
+        "XAU": {
+          "dir": "down",
+          "note": "CPI nóng → củng cố lãi suất cao, lợi suất tăng, vàng giảm. CPI hạ nhiệt → vàng hồi (cơ hội chờ sell cao hơn)."
+        },
+        "BTC": {
+          "dir": "down",
+          "note": "CPI nóng → BTC chịu áp lực bán thêm. CPI thấp hơn dự báo → nhịp hồi ngắn."
+        }
+      }
     },
     {
       "date": "11/12 (T6) 22:00 VN",
       "event": "Niềm tin tiêu dùng ĐH Michigan (sơ bộ)",
-      "impact": "XAU, BTC – trung bình"
+      "impact": "XAU, BTC – trung bình",
+      "bias": {
+        "XAU": {
+          "dir": "mixed",
+          "note": "Kỳ vọng lạm phát tăng → lợi suất tăng, bất lợi vàng. Niềm tin yếu (lo suy thoái) → hỗ trợ vàng nhẹ."
+        },
+        "BTC": {
+          "dir": "mixed",
+          "note": "Tác động trung bình, chủ yếu qua kỳ vọng lạm phát và lợi suất."
+        }
+      }
     },
     {
       "date": "Liên tục",
       "event": "Dòng tiền ETF Bitcoin (SoSoValue, Farside)",
-      "impact": "BTC – cao"
+      "impact": "BTC – cao",
+      "bias": {
+        "BTC": {
+          "dir": "down",
+          "note": "ETF đang rút ròng → áp lực giảm. Mua ròng ≥3 phiên liên tiếp → hủy kịch bản sell."
+        }
+      }
     },
     {
       "date": "Liên tục",
       "event": "Tin eo biển Hormuz / phí bảo hiểm tàu chở dầu",
-      "impact": "OIL, XAU – cao"
+      "impact": "OIL, XAU – cao",
+      "bias": {
+        "OIL": {
+          "dir": "up",
+          "note": "Leo thang → dầu tăng vọt (WTI 86,5–89 là vùng chờ sell nếu không có thiệt hại nguồn cung thực). Hạ nhiệt → dầu giảm nhanh."
+        },
+        "XAU": {
+          "dir": "up",
+          "note": "Căng thẳng → dòng tiền trú ẩn đẩy vàng lên ngắn hạn."
+        }
+      }
     }
   ],
   "sources": [

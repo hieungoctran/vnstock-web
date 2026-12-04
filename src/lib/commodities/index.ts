@@ -56,11 +56,16 @@ export interface AssetAnalysis {
   levels: { sellZones: string[]; supports: string[]; note: string };
   plan: string;
 }
+/** Expected price reaction of one asset to a scheduled event: direction of the base case, plus the "if … then …" note. */
+export type BiasDir = "up" | "down" | "mixed";
+export interface EventBias { dir: BiasDir; note: string }
+export interface CalendarEvent { date: string; event: string; impact: string; bias?: Partial<Record<Asset, EventBias>> }
+
 export interface Analysis {
   asOf: string; generatedAt?: string;
   macro: { title: string; bias?: string; points: string[]; sellLogic: string; risk: string };
   assets: Record<Asset, AssetAnalysis>;
-  calendar: { date: string; event: string; impact: string }[];
+  calendar: CalendarEvent[];
   sources: { name: string; url: string }[];
 }
 
@@ -88,6 +93,12 @@ export function checkAnalysis(a: unknown): string[] {
     need(typeof s.levels?.note === "string", `${k}.levels.note phải là chuỗi`);
   }
   need(Array.isArray(x.calendar) && x.calendar.length >= 2 && x.calendar.every((c) => c?.date && c.event && c.impact), "calendar cần ≥2 mục có date/event/impact");
+  for (const c of Array.isArray(x.calendar) ? x.calendar : []) {
+    if (c?.bias == null) continue;
+    const ok = typeof c.bias === "object" && Object.entries(c.bias).every(([k, b]) =>
+      ["XAU", "BTC", "OIL"].includes(k) && b && ["up", "down", "mixed"].includes(b.dir) && str(b.note));
+    need(ok, `calendar "${c.event}": bias phải dạng {XAU|BTC|OIL: {dir: up|down|mixed, note}}`);
+  }
   need(Array.isArray(x.sources) && x.sources.length >= 8 && x.sources.every((s) => s?.name && /^https?:\/\//.test(s.url)), "sources cần ≥8 mục có name + url http(s)");
   return errs;
 }
