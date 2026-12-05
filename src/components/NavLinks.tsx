@@ -6,12 +6,12 @@ import { useEffect, useRef } from "react";
 
 const ITEMS = [
   { href: "/", label: "Thị trường VN", match: (p: string) => p === "/" || p.startsWith("/co-phieu") },
-  { href: "/us", label: "Thị trường US", match: (p: string) => p === "/us" || p.startsWith("/us/") },
   { href: "/bo-loc", label: "Bộ lọc", match: (p: string) => p.startsWith("/bo-loc") },
   { href: "/phai-sinh", label: "Phái sinh", match: (p: string) => p.startsWith("/phai-sinh") },
   { href: "/tin-tuc", label: "Tin tức", match: (p: string) => p.startsWith("/tin-tuc") },
   // gold, bitcoin and oil: news desk + daily "sell the rally" analysis
   { href: "/hang-hoa", label: "Hàng hóa", match: (p: string) => p.startsWith("/hang-hoa") },
+  { href: "/us", label: "Thị trường US", match: (p: string) => p === "/us" || p.startsWith("/us/") },
 ];
 
 export default function NavLinks() {
