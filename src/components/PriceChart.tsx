@@ -27,7 +27,8 @@ export const chartTheme = {
 
 type Series = { candles: ISeriesApi<"Candlestick">; lines: ISeriesApi<SeriesType>[]; vol: ISeriesApi<"Histogram">; rsi: ISeriesApi<"Line"> };
 
-export default function PriceChart({ symbol, bars: initial, height = 520 }: { symbol: string; bars: Bar[]; height?: number }) {
+/** staticDaily: show only the daily bars given (no polling, no intraday timeframes), e.g. for US stocks. */
+export default function PriceChart({ symbol, bars: initial, height = 520, staticDaily = false }: { symbol: string; bars: Bar[]; height?: number; staticDaily?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<Series | null>(null);
@@ -77,10 +78,11 @@ export default function PriceChart({ symbol, bars: initial, height = 520 }: { sy
       else setLive(false);
     };
     // Daily data came with the page; during the session fetch it again right away so the last candle is current.
-    if (tf === "D" && !marketOpenNow()) { setBars(initial); setBarsTf("D"); setLive(false); }
+    if (staticDaily) { setBars(initial); setBarsTf("D"); }
+    else if (tf === "D" && !marketOpenNow()) { setBars(initial); setBarsTf("D"); setLive(false); }
     else tick();
     return () => { ac.abort(); if (timer) clearTimeout(timer); };
-  }, [tf, load, initial]);
+  }, [tf, load, initial, staticDaily]);
 
   // ---- chart: rebuilt when the timeframe or overlays change ----
   useEffect(() => {
@@ -149,12 +151,12 @@ export default function PriceChart({ symbol, bars: initial, height = 520 }: { sy
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
-        <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label="Khung thời gian">
+        {!staticDaily && <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label="Khung thời gian">
           {(Object.keys(TIMEFRAMES) as Timeframe[]).map((k) => (
             <button key={k} onClick={() => setTf(k)} aria-pressed={tf === k}
               className={`px-2.5 py-1 ${tf === k ? "bg-accent/20 text-accent" : "text-mute hover:text-ink"}`}>{TIMEFRAMES[k].label}</button>
           ))}
-        </div>
+        </div>}
         {!intraday && (
           <div className="flex overflow-hidden rounded-md border border-line">
             {RANGES.map((r) => (
@@ -174,7 +176,7 @@ export default function PriceChart({ symbol, bars: initial, height = 520 }: { sy
               LIVE
             </span>
           ) : live === false ? <span className="text-[11px]">Ngoài giờ giao dịch</span> : null}
-          {last && <span className={`num rounded px-1 font-semibold text-ink transition-colors ${flash ? "bg-accent/25" : ""}`}>{last.close.toLocaleString("vi-VN")}</span>}
+          {last && <span className={`num rounded px-1 font-semibold text-ink transition-colors ${flash ? "bg-accent/25" : ""}`}>{last.close.toLocaleString(staticDaily ? "en-US" : "vi-VN")}</span>}
           {updatedAt && <span className="text-[11px]">· {new Date(updatedAt).toLocaleTimeString("vi-VN")}</span>}
         </div>
       </div>

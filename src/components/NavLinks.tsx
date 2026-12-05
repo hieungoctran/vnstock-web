@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 const ITEMS = [
-  { href: "/", label: "Thị trường", match: (p: string) => p === "/" || p.startsWith("/co-phieu") },
+  { href: "/", label: "Thị trường", match: (p: string) => p === "/" || p.startsWith("/co-phieu") || p === "/us" || p.startsWith("/us/") },
   { href: "/bo-loc", label: "Bộ lọc", match: (p: string) => p.startsWith("/bo-loc") },
   { href: "/phai-sinh", label: "Phái sinh", match: (p: string) => p.startsWith("/phai-sinh") },
   { href: "/tin-tuc", label: "Tin tức", match: (p: string) => p.startsWith("/tin-tuc") },

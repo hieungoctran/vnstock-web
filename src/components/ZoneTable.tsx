@@ -39,7 +39,8 @@ function mixTop(rows: ZoneRow[]): ZoneRow[] {
   return rows.filter((r) => take.has(r)); // keep the group order
 }
 
-export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scanning: boolean }) {
+/** hrefBase: stock page prefix (US stocks use "/us/"); moreHref: link to the full screener, null to hide it. */
+export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", moreHref = "/bo-loc" }: { rows: ZoneRow[]; scanning: boolean; hrefBase?: string; moreHref?: string | null }) {
   const [f, setF] = useState<(typeof FILTERS)[number]["k"]>("ALL");
   const counts: Record<string, number> = { ALL: rows.length, BUY: 0, WATCH: 0, TOP: 0 };
   for (const r of rows) counts[groupOf(r.zone)]++;
@@ -64,7 +65,7 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
         <ul className="divide-y divide-line/50 sm:hidden">
           {shown.map((r) => (
             <li key={r.code}>
-              <Link href={`/co-phieu/${r.code}`} className="block py-2 active:bg-panel-2">
+              <Link href={`${hrefBase}${r.code}`} className="block py-2 active:bg-panel-2">
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold">{r.code}</span>
                   <span className="min-w-0 flex-1 truncate text-xs text-mute">{r.company}</span>
@@ -95,9 +96,9 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
             <tbody>
               {shown.map((r) => (
                 <tr key={r.code} className="group border-b border-line/50 last:border-0">
-                  <td className="py-1.5"><Link href={`/co-phieu/${r.code}`} className="font-semibold group-hover:text-accent">{r.code}</Link></td>
+                  <td className="py-1.5"><Link href={`${hrefBase}${r.code}`} className="font-semibold group-hover:text-accent">{r.code}</Link></td>
                   <td className="max-w-56 truncate pr-2 text-mute" title={r.company}>
-                    <Link href={`/co-phieu/${r.code}`} className="group-hover:text-ink">{r.company}</Link>
+                    <Link href={`${hrefBase}${r.code}`} className="group-hover:text-ink">{r.company}</Link>
                   </td>
                   <td className="num text-right">{nf(r.close)}</td>
                   <td className={`num text-right text-xs ${tone(r.changePct)}`}>{pf(r.changePct, 1, true)}</td>
@@ -114,7 +115,7 @@ export default function ZoneTable({ rows, scanning }: { rows: ZoneRow[]; scannin
       )}
       {view.length > shown.length && (
         <p className="text-right text-[11px] text-mute">
-          Top {shown.length} / {view.length} mã · <Link href="/bo-loc" className="text-accent hover:underline">xem đầy đủ trong Bộ lọc →</Link>
+          Top {shown.length} / {view.length} mã{moreHref && <> · <Link href={moreHref} className="text-accent hover:underline">xem đầy đủ trong Bộ lọc →</Link></>}
         </p>
       )}
     </div>

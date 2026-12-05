@@ -4,6 +4,7 @@
 //   each weekday after 16:00 the market is rescanned;
 // - daily cleanup of long-expired cache rows;
 // - the gold / bitcoin / oil news desk refreshed every 10 minutes;
+// - the S&P 500 scored after each US close (16:15 New York time), in parallel with the Vietnamese scan;
 // - email / Telegram alerts for watched stocks whose zone or signal changed at the close.
 import { listScores, purgeExpired } from "./cache";
 import { getStockList } from "./providers";
@@ -12,6 +13,7 @@ import { dispatchAlerts } from "./alerts";
 import { mailEnabled, sendMail } from "./mail";
 import { botEnabled, telegramSender } from "./telegram";
 import { getAnalysis, getDesk, gradeEvents } from "./commodities";
+import { lastUsCloseCutoff, listUsScores, runUsScan, US_STOCKS, usScanStatus } from "./us";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 const CLOSE_HOUR_VN = 16;
@@ -42,6 +44,16 @@ async function tick() {
     getDesk().catch((e) => console.warn("[scheduler] hang-hoa:", e.message));
     getAnalysis(); // makes sure the bundled analysis is in the event history
     gradeEvents().then((n) => n && console.log(`[scheduler] graded ${n} commodity events`)).catch((e) => console.warn("[scheduler] grading:", e.message));
+    if (!usScanStatus().running) {
+      const uc = lastUsCloseCutoff();
+      const uf = listUsScores().filter((r) => r.updated_at >= uc).length;
+      if (uf < US_STOCKS.length * 0.9) {
+        console.log(`[scheduler] US: ${uf}/${US_STOCKS.length} scored since ${new Date(uc).toISOString()}, scanning the rest`);
+        runUsScan((m) => console.log("[us-scan]", m), { skipUpdatedSince: uc })
+          .then((st) => console.log(`[scheduler] US scan done: ${st.done - st.failed}/${st.total} ok, ${st.failed} failed`))
+          .catch((e) => console.warn("[scheduler] US scan:", e.message));
+      }
+    }
     if (scanStatus().running) return;
 
     const total = (await getStockList()).length;
