@@ -5,6 +5,7 @@ import TopList from "@/components/TopList";
 import UsSearch from "@/components/UsSearch";
 import ZoneTable, { type ZoneRow } from "@/components/ZoneTable";
 import { Panel, tone } from "@/components/ui";
+import { rankZoneRows } from "@/lib/zoneRank";
 import type { ScoreRow } from "@/lib/cache";
 import { nf, pf, usd } from "@/lib/format";
 import { getIndexBars, listUsScores, US_INDICES, US_STOCKS, usScanStatus } from "@/lib/us";
@@ -28,14 +29,10 @@ export default async function UsHome() {
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const st = usScanStatus();
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
-  const zoneRank = (r: ScoreRow) => (r.zone === "BUY_ZONE" ? 0 : r.zone === "SELL_ZONE" ? 1 : 2);
-  const bottoms = liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
-  const watch = liquid.filter((s) => s.zone === "NEAR_BOTTOM").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
-  const tops = liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP")
-    .sort((a, b) => zoneRank(a) - zoneRank(b) || (b.zone_score ?? 0) - (a.zone_score ?? 0));
-  const zoneRows: ZoneRow[] = [...bottoms, ...watch, ...tops].map((s) => ({
+  // newest entries first in each group, so the table changes as stocks enter and leave their zones
+  const zoneRows: ZoneRow[] = rankZoneRows(liquid).map((s) => ({
     code: s.code, company: names.get(s.code) || s.name, close: s.close, changePct: s.change_pct,
-    zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score,
+    zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days,
   }));
 
   return (
@@ -63,7 +60,7 @@ export default async function UsHome() {
         <p className="mb-3 text-xs leading-relaxed text-mute">
           Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, <b className="text-up/70">gần đáy nhưng chưa xác nhận</b> hoặc <b className="text-down">gần vùng đỉnh</b>,
           cập nhật mỗi ngày sau khi phiên Mỹ đóng cửa (khoảng 4–5 giờ sáng giờ Việt Nam). Cùng bộ luật với thị trường VN, giá tính bằng USD.
-          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm.
+          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm. Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>
         <ZoneTable rows={zoneRows} scanning={st.running} hrefBase="/us/" moreHref={null} />
       </Panel>

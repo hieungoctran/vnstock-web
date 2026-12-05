@@ -133,6 +133,19 @@ export function extremityAt(p: ZonePrep, i: number): { score: number; criteria: 
   return { score: avail >= 60 ? Math.round((raw / avail) * 100) : 0, criteria: c };
 }
 
+/**
+ * Consecutive sessions, ending at bar i, that the stock has been on the same side (bottom or top) beyond the zone
+ * threshold: 1 = entered today. 0 when bar i is not in a zone. Capped at `max`.
+ */
+export function zoneStreak(p: ZonePrep, i: number, max = 250): number {
+  const side = (k: number) => { const s = extremityAt(p, k).score; return s <= -ZONE_THRESHOLD ? -1 : s >= ZONE_THRESHOLD ? 1 : 0; };
+  const s0 = side(i);
+  if (!s0) return 0;
+  let n = 1;
+  while (n < max && i - n >= 0 && side(i - n) === s0) n++;
+  return n;
+}
+
 /** Reversal evidence in the last 3 sessions. dir 1 = turning up from a bottom, -1 = turning down from a top. */
 export function confirmationsAt(p: ZonePrep, i: number, dir: 1 | -1): string[] {
   const out: string[] = [];

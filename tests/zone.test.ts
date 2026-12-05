@@ -51,3 +51,34 @@ describe("price zone", () => {
     expect(Math.abs(z.extremity)).toBeLessThan(50);
   });
 });
+
+describe("days in zone and table order", () => {
+  it("counts sessions on the same side: long slide = many, flat then sudden drop = few", async () => {
+    const { zoneStreak, extremityAt } = await import("../src/lib/scoring/zone");
+    const slide = Array.from({ length: 300 }, (_, i) => 100 * (1 - 0.0025 * i) * (1 + wig(i)));
+    const p1 = prepareZone(mk(slide));
+    expect(zoneStreak(p1, slide.length - 1)).toBeGreaterThan(20);
+
+    const flat = Array.from({ length: 280 }, (_, i) => 100 * (1 + wig(i)));
+    let c = flat.at(-1)!;
+    for (let k = 0; k < 6; k++) flat.push((c *= 0.95));
+    const p2 = prepareZone(mk(flat));
+    const i = flat.length - 1;
+    expect(extremityAt(p2, i).score).toBeLessThanOrEqual(-50);
+    const n = zoneStreak(p2, i);
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(n).toBeLessThanOrEqual(6);
+    expect(zoneStreak(p2, 200)).toBe(0); // flat: not in a zone
+  });
+
+  it("puts new entries before long-running ones, then the deepest", async () => {
+    const { rankZoneRows } = await import("../src/lib/zoneRank");
+    const row = (code: string, zone: string, zone_score: number, zone_days: number | null) =>
+      ({ code, zone, zone_score, zone_days }) as unknown as import("../src/lib/cache").ScoreRow;
+    const out = rankZoneRows([
+      row("OLD", "NEAR_BOTTOM", -95, 40), row("NEW", "NEAR_BOTTOM", -55, 1), row("MID", "NEAR_BOTTOM", -80, 6),
+      row("NEW2", "NEAR_BOTTOM", -70, 3), row("BUY", "BUY_ZONE", -60, 30), row("TOP", "NEAR_TOP", 70, 2), row("SELL", "SELL_ZONE", 55, 50),
+    ]).map((r) => r.code);
+    expect(out).toEqual(["BUY", "NEW2", "NEW", "MID", "OLD", "SELL", "TOP"]);
+  });
+});

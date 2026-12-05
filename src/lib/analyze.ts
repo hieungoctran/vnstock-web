@@ -1,7 +1,7 @@
 import { backtestShort } from "./backtest";
 import { scoreLong } from "./scoring/long";
 import { prepareShort, scoreShortAt, tradePlan } from "./scoring/short";
-import { prepareZone, zoneAt, type ZoneResult } from "./scoring/zone";
+import { prepareZone, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
 import type { BacktestStats, ScoreResult, StockBundle, TradePlan } from "./types";
 
 export interface Analysis {
@@ -9,6 +9,8 @@ export interface Analysis {
   long: ScoreResult;
   /** bottom / top / neutral price zone (mean reversion), next to the trend-following scores */
   zone: ZoneResult;
+  /** sessions in a row on the current zone side, 1 = entered today, 0 = not in a zone */
+  zoneDays: number;
   plan: TradePlan | null;
   backtest: BacktestStats[];
   close: number;
@@ -25,10 +27,13 @@ export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Anal
   const shortHistory: { time: number; score: number }[] = [];
   if (opts.backtest) for (let k = Math.max(60, i - 250); k <= i; k++) shortHistory.push({ time: b.bars[k].time, score: scoreShortAt(p, k).score });
   const long = scoreLong(b);
+  const zp = prepareZone(b.bars);
+  const zone = zoneAt(zp, i, long.coverage >= 0.3 ? long.score : null);
   return {
     short,
     long,
-    zone: zoneAt(prepareZone(b.bars), i, long.coverage >= 0.3 ? long.score : null),
+    zone,
+    zoneDays: zone.zone === "NEUTRAL" ? 0 : zoneStreak(zp, i),
     plan: tradePlan(p, i),
     backtest: opts.backtest ? [backtestShort(p, 10), backtestShort(p, 20)] : [],
     close: p.close[i],

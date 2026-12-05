@@ -7,6 +7,7 @@ import TopList from "@/components/TopList";
 import ZoneTable, { type ZoneRow } from "@/components/ZoneTable";
 import zoneStats from "@/data/zone-backtest.json";
 import { Panel, tone } from "@/components/ui";
+import { rankZoneRows } from "@/lib/zoneRank";
 import { listScores, type ScoreRow } from "@/lib/cache";
 import { nf, pf, ty } from "@/lib/format";
 import { canScan } from "@/lib/access";
@@ -33,16 +34,11 @@ export default async function Home() {
   const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
   // confirmed bottoms, then unconfirmed bottoms (deepest first), then tops (confirmed first, highest first)
-  const zoneRank = (r: ScoreRow) => (r.zone === "BUY_ZONE" ? 0 : r.zone === "SELL_ZONE" ? 1 : 2);
-  // every liquid stock in a zone, strongest first per group; the table shows the top 10 of each filter
-  const bottoms = liquid.filter((s) => s.zone === "BUY_ZONE").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
-  const watch = liquid.filter((s) => s.zone === "NEAR_BOTTOM").sort((a, b) => (a.zone_score ?? 0) - (b.zone_score ?? 0));
-  const tops = liquid.filter((s) => s.zone === "SELL_ZONE" || s.zone === "NEAR_TOP")
-    .sort((a, b) => zoneRank(a) - zoneRank(b) || (b.zone_score ?? 0) - (a.zone_score ?? 0));
-  const zoneRows: ZoneRow[] = [...bottoms, ...watch, ...tops]
+  // newest entries first in each group, so the table changes as stocks enter and leave their zones
+  const zoneRows: ZoneRow[] = rankZoneRows(liquid)
     .map((s) => ({
       code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct,
-      zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score,
+      zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days,
     }));
   const zs = zoneStats.zones.BUY_ZONE, zb = zoneStats.baseline;
 
@@ -69,7 +65,7 @@ export default async function Home() {
         <p className="mb-3 text-xs leading-relaxed text-mute">
           Mã thanh khoản tốt đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, <b className="text-up/70">gần đáy nhưng chưa xác nhận</b> (chỉ nên theo dõi) hoặc <b className="text-down">gần vùng đỉnh</b>, cập nhật mỗi ngày sau phiên.
           Kiểm chứng 2022–2026: sau khi vào vùng mua, giá tăng sau 20 phiên {pf(zs.up20, 0)} số lần (LN TB {pf(zs.avg20, 1, true)}), so với {pf(zb.up20, 0)} ({pf(zb.avg20, 1, true)}) nếu mua ngày bất kỳ.
-          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm.
+          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm. Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>
         <ZoneTable rows={zoneRows} scanning={scanning} />
       </Panel>

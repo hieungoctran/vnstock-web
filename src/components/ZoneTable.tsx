@@ -4,19 +4,31 @@ import Link from "next/link";
 import { useState } from "react";
 import { tone, ZoneBadge } from "@/components/ui";
 import { nf, pf } from "@/lib/format";
+import { FRESH_DAYS } from "@/lib/zoneRank";
 
 export interface ZoneRow {
   code: string; company: string; close: number; changePct: number; zone: string; zoneScore: number;
   shortSignal: string; longScore: number;
+  /** sessions in a row in this zone side, 1 = entered today */
+  zoneDays?: number | null;
 }
 
 const FILTERS = [
   { k: "ALL", label: "Tất cả" },
+  { k: "NEW", label: "Mới vào vùng" },
   { k: "BUY", label: "Vùng mua" },
   { k: "WATCH", label: "Gần đáy · chờ xác nhận" },
   { k: "TOP", label: "Gần đỉnh / vùng bán" },
 ] as const;
-type Group = Exclude<(typeof FILTERS)[number]["k"], "ALL">;
+type Group = Exclude<(typeof FILTERS)[number]["k"], "ALL" | "NEW">;
+const isNew = (r: ZoneRow) => r.zoneDays != null && r.zoneDays >= 1 && r.zoneDays <= FRESH_DAYS;
+
+/** "Mới hôm nay" / "Mới · 2 phiên" / "14 phiên": how long the stock has been in this zone. */
+function DaysTag({ d }: { d?: number | null }) {
+  if (d == null || d < 1) return null;
+  if (d <= FRESH_DAYS) return <span className="whitespace-nowrap rounded border border-accent/40 bg-accent/15 px-1.5 py-px text-[10px] font-semibold text-accent">{d === 1 ? "Mới hôm nay" : `Mới · ${d} phiên`}</span>;
+  return <span className="whitespace-nowrap text-[11px] text-mute">{d >= 250 ? "> 1 năm" : `${d} phiên`}</span>;
+}
 
 const groupOf = (z: string): Group => (z === "BUY_ZONE" ? "BUY" : z === "NEAR_BOTTOM" ? "WATCH" : "TOP");
 const TONE: Record<Group, string> = { BUY: "text-up", WATCH: "text-up/60", TOP: "text-down" };
@@ -42,9 +54,9 @@ function mixTop(rows: ZoneRow[]): ZoneRow[] {
 /** hrefBase: stock page prefix (US stocks use "/us/"); moreHref: link to the full screener, null to hide it. */
 export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", moreHref = "/bo-loc" }: { rows: ZoneRow[]; scanning: boolean; hrefBase?: string; moreHref?: string | null }) {
   const [f, setF] = useState<(typeof FILTERS)[number]["k"]>("ALL");
-  const counts: Record<string, number> = { ALL: rows.length, BUY: 0, WATCH: 0, TOP: 0 };
-  for (const r of rows) counts[groupOf(r.zone)]++;
-  const view = rows.filter((r) => f === "ALL" || groupOf(r.zone) === f);
+  const counts: Record<string, number> = { ALL: rows.length, NEW: 0, BUY: 0, WATCH: 0, TOP: 0 };
+  for (const r of rows) { counts[groupOf(r.zone)]++; if (isNew(r)) counts.NEW++; }
+  const view = rows.filter((r) => f === "ALL" || (f === "NEW" ? isNew(r) : groupOf(r.zone) === f));
   const shown = f === "ALL" ? mixTop(rows) : view.slice(0, PAGE);
 
   return (
@@ -75,6 +87,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
                 <div className="mt-1 flex items-center gap-2 text-xs">
                   <ZoneBadge zone={r.zone} size="sm" />
                   <span className={`num font-semibold ${TONE[groupOf(r.zone)]}`}>{r.zoneScore}</span>
+                  <DaysTag d={r.zoneDays} />
                   <span className={`ml-auto ${groupOf(r.zone) === "WATCH" ? "text-mute" : TONE[groupOf(r.zone)]}`}>{ACTION[r.zone] ?? ""}</span>
                 </div>
               </Link>
@@ -82,12 +95,13 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
           ))}
         </ul>
         <div className="hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead className="text-left text-[11px] text-mute">
               <tr className="border-b border-line">
                 <th className="py-1.5 font-normal">Mã</th><th className="font-normal">Công ty</th>
                 <th className="text-right font-normal">Giá</th><th className="text-right font-normal">+/−</th>
                 <th className="pl-4 font-normal">Vùng</th>
+                <th className="pl-3 font-normal" title="Số phiên liên tiếp mã nằm trong vùng đáy/đỉnh">Trong vùng</th>
                 <th className="text-right font-normal" title="−100: sát đáy … +100: sát đỉnh">Điểm vùng</th>
                 <th className="text-right font-normal" title="Điểm cơ bản dài hạn">Dài hạn</th>
                 <th className="pl-4 font-normal">Gợi ý</th>
@@ -103,6 +117,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
                   <td className="num text-right">{nf(r.close)}</td>
                   <td className={`num text-right text-xs ${tone(r.changePct)}`}>{pf(r.changePct, 1, true)}</td>
                   <td className="pl-4"><ZoneBadge zone={r.zone} size="sm" /></td>
+                  <td className="pl-3"><DaysTag d={r.zoneDays} /></td>
                   <td className={`num text-right font-semibold ${TONE[groupOf(r.zone)]}`}>{r.zoneScore}</td>
                   <td className={`num text-right ${tone(r.longScore)}`}>{r.longScore}</td>
                   <td className={`pl-4 text-xs ${groupOf(r.zone) === "WATCH" ? "text-mute" : TONE[groupOf(r.zone)]}`}>{ACTION[r.zone] ?? ""}</td>
