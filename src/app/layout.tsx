@@ -1,3 +1,4 @@
+import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,6 +8,9 @@ import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
 import "./globals.css";
+
+/** Google Analytics 4 (measurement IDs are public). Only in production builds, so local testing does not count as visits. */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-GLDJS6PE83";
 
 export const metadata: Metadata = {
   title: "VN Stock Lens — Tổng hợp & nhận định cổ phiếu Việt Nam",
@@ -42,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Credits />
         </footer>
       </body>
+      {process.env.NODE_ENV === "production" && GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
   );
 }
