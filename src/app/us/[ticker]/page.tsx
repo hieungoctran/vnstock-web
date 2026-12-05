@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import PriceChart from "@/components/PriceChart";
 import SeriesChart from "@/components/SeriesChart";
 import Tabs from "@/components/Tabs";
+import WatchButton from "@/components/WatchButton";
+import { currentUser } from "@/lib/auth";
+import { listWatch } from "@/lib/users";
+import { usKey } from "@/lib/watchKey";
 import { Verdict, VerdictCard, ZoneCard } from "@/components/StockVerdict";
 import { Panel, Stat, tone } from "@/components/ui";
 import { analyze, type Analysis } from "@/lib/analyze";
@@ -11,6 +15,7 @@ import { dmy, nf, pf, usd } from "@/lib/format";
 import { atr, bollinger, macd, rsi, sma } from "@/lib/indicators";
 import { getUsBundle, persistUsScore } from "@/lib/us";
 import { getUsTickerNews } from "@/lib/us/news";
+import { nextEarnings } from "@/lib/us/earnings";
 import type { StockBundle } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -34,17 +39,27 @@ export default async function UsStockPage({ params }: { params: Promise<{ ticker
   }
   const last = b.bars.at(-1);
   const news = await newsP;
+  const user = await currentUser();
+  const nextReport = nextEarnings(b.info.code);
+  const watch = { signedIn: !!user, watching: !!user && listWatch(user.id).includes(usKey(b.info.code)) };
 
   return (
     <div className="space-y-5">
-      <Header b={b} a={a} />
+      <Header b={b} a={a} watch={watch} />
+      {nextReport && (
+        <Link href={`/us/lich-bao-cao?ma=${b.info.code}`} className="flex flex-wrap items-center gap-x-2 rounded-xl border border-accent/30 bg-accent/5 px-4 py-2 text-sm hover:bg-accent/10">
+          <span>📅 Báo cáo KQKD <b>{nextReport.date.slice(8, 10)}/{nextReport.date.slice(5, 7)}</b> · {nextReport.timing === "bmo" ? "trước giờ mở cửa" : nextReport.timing === "amc" ? "sau giờ đóng cửa" : "chưa rõ giờ"}</span>
+          {nextReport.eps_forecast != null && <span className="text-mute">· EPS dự báo ${nextReport.eps_forecast.toFixed(2)}</span>}
+          <span className="ml-auto text-xs text-accent">Nhận định & lịch sử các kỳ →</span>
+        </Link>
+      )}
       {!a ? (
         <Panel><p className="text-mute">Chưa đủ dữ liệu giá (cần ít nhất 60 phiên) để phân tích mã này.</p></Panel>
       ) : (
         <>
           <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
             <Panel title="Biểu đồ giá (USD, đã điều chỉnh)" right={<span className="text-xs text-mute">Phiên {last ? dmy(new Date(last.time * 1000).toISOString()) : "—"} (giờ Mỹ)</span>}>
-              <PriceChart symbol={b.info.code} bars={b.bars} staticDaily />
+              <PriceChart symbol={b.info.code} bars={b.bars} market="us" />
             </Panel>
             <KeyStats b={b} />
           </div>
@@ -60,7 +75,7 @@ export default async function UsStockPage({ params }: { params: Promise<{ ticker
   );
 }
 
-function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
+function Header({ b, a, watch }: { b: StockBundle; a: Analysis | null; watch: { signedIn: boolean; watching: boolean } }) {
   const chg = a?.changePct ?? 0;
   return (
     <div className="flex flex-wrap items-start gap-6">
@@ -78,7 +93,7 @@ function Header({ b, a }: { b: StockBundle; a: Analysis | null }) {
             <span className={`num text-lg ${tone(chg)}`}>{pf(chg, 2, true)}</span>
           </div>
         )}
-        <div className="mt-3 text-xs"><Link href="/us" className="text-accent hover:underline">← Thị trường US</Link></div>
+        <div className="mt-3 flex flex-wrap items-center gap-3"><WatchButton code={usKey(b.info.code)} {...watch} /><Link href="/us" className="text-xs text-accent hover:underline">← Thị trường US</Link></div>
       </div>
       {a && (
         <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:gap-2.5">

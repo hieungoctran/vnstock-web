@@ -2,9 +2,12 @@
 // Scores live in their own table (us_scores), never mixed with the Vietnamese screens, alerts or medians.
 import list from "@/data/sp500.json";
 import { analyze, type Analysis } from "../analyze";
+import { recordChanges } from "../users";
+import { usKey } from "../watchKey";
 import { cached, getDb, type ScoreRow } from "../cache";
 import { median } from "../indicators";
 import type { Bar, FinancialQuarter, RatioMap, StockBundle, StockInfo } from "../types";
+import { usMarketOpenNow } from "./clock";
 import { getDaily, getFundamentals, type Series } from "./yahoo";
 
 export { yahooSymbol } from "./yahoo";
@@ -16,28 +19,7 @@ const byCode = new Map(US_STOCKS.map((s) => [s.code, s]));
 export const getUsStock = (code: string) => byCode.get(code.toUpperCase());
 
 // ---------------- market hours (New York) ----------------
-function nyParts(now: number) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-  }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
-  return { dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), h: (+p.hour % 24) + +p.minute / 60, ymd: `${p.year}-${p.month}-${p.day}` };
-}
-/** Regular session Mon–Fri 9:30–16:00 New York time (holidays not modelled). */
-export function usMarketOpenNow(now = Date.now()): boolean {
-  const { dow, h } = nyParts(now);
-  return dow >= 1 && dow <= 5 && h >= 9.5 && h < 16;
-}
-/** Latest Mon–Fri 16:15 New York time that is not in the future (epoch ms). */
-export function lastUsCloseCutoff(now = Date.now()): number {
-  for (let back = 0; back < 8; back++) {
-    // walk back hour by hour from "now - back days" to that day's 16:15 NY
-    let t = now - back * DAY * 1000;
-    const { dow, h } = nyParts(t);
-    t -= (h - (16 + 15 / 60)) * 3600e3 + (t % 60e3);
-    if (dow >= 1 && dow <= 5 && t <= now) return t;
-  }
-  return now - 7 * DAY * 1000;
-}
+export { lastUsCloseCutoff, usMarketOpenNow } from "./clock";
 const priceTtl = () => (usMarketOpenNow() ? 15 * 60 : 6 * HOUR);
 
 // ---------------- scores table ----------------
@@ -167,6 +149,10 @@ export function persistUsScore(b: StockBundle, a: Analysis): ScoreRow {
     zone: a.zone.zone, zone_score: a.zone.extremity, zone_days: a.zoneDays, updated_at: Date.now(),
   };
   saveUsScore(row);
+  // alerts compare end-of-day states only: outside the New York session the data is the latest close
+  if (!usMarketOpenNow()) {
+    try { recordChanges({ ...row, code: usKey(row.code) }); } catch (e) { console.error("[alerts] record", e); }
+  }
   return row;
 }
 
@@ -202,4 +188,23 @@ export async function runUsScan(log: (s: string) => void = () => {}, opts: { ski
 
 // ---------------- indices ----------------
 export const US_INDICES: [string, string][] = [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "Dow Jones"], ["^RUT", "Russell 2000"]];
-export const getIndexBars = (sym: string) => cached(`us:index:${sym}`, priceTtl(), async () => (await getDaily(sym, "1y")).bars);
+export const getIndexBars = (sym: string, range = "1y") => cached(`us:index:${sym}:${range}`, priceTtl(), async () => (await getDaily(sym, range)).bars);
+
+// ---------------- chart bars (live during the New York session) ----------------
+export type UsTimeframe = "1m" | "15m" | "1h" | "D";
+const INTRADAY: Record<Exclude<UsTimeframe, "D">, [interval: string, range: string]> = { "1m": ["1m", "5d"], "15m": ["15m", "60d"], "1h": ["60m", "6mo"] };
+
+/** Bars for the chart. Daily: the 5-year history with the last sessions refreshed every 15 s while the market is open. */
+export async function getUsChartBars(code: string, tf: UsTimeframe): Promise<Bar[]> {
+  const live = usMarketOpenNow();
+  if (tf === "D") {
+    const [hist, recent] = await Promise.all([
+      getUsBars(code),
+      cached(`us:recent:${code}`, live ? 15 : 10 * 60, () => getDaily(code, "5d")),
+    ]);
+    const first = recent.bars[0]?.time ?? Infinity;
+    return [...hist.bars.filter((b) => b.time < first), ...recent.bars];
+  }
+  const [interval, range] = INTRADAY[tf];
+  return (await cached(`us:intra:${tf}:${code}`, live ? 15 : 10 * 60, () => getDaily(code, range, interval))).bars;
+}

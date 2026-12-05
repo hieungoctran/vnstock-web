@@ -2,7 +2,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { userFromRequest } from "@/lib/auth";
 import { getStockList } from "@/lib/providers";
+import { getUsStock } from "@/lib/us";
 import { addWatch, listWatch, removeWatch, watchLimit } from "@/lib/users";
+import { isUsKey, keyCode, validKey } from "@/lib/watchKey";
 
 const unauthorized = () => NextResponse.json({ error: "Cần đăng nhập" }, { status: 401 });
 const limitOf = (n: number) => (Number.isFinite(n) ? n : null);
@@ -18,7 +20,8 @@ export async function POST(req: NextRequest) {
   if (!u) return unauthorized();
   const body = (await req.json().catch(() => ({}))) as { code?: unknown };
   const code = String(body.code ?? "").trim().toUpperCase();
-  if (!/^[A-Z0-9]{3,10}$/.test(code) || !(await getStockList()).some((s) => s.code === code))
+  const known = isUsKey(code) ? !!getUsStock(keyCode(code)) : (await getStockList()).some((s) => s.code === code);
+  if (!validKey(code) || !known)
     return NextResponse.json({ error: "Không tìm thấy mã này" }, { status: 400 });
   const r = addWatch(u, code);
   if (r === "limit")

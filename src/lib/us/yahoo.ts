@@ -14,13 +14,16 @@ async function getJson(url: string, ms = 15000) {
 
 export interface Daily { bars: Bar[]; dividends: { time: number; amount: number }[]; name?: string; exchange?: string; last?: number }
 
-/** Daily OHLCV (split-adjusted, in USD), oldest first; time = UTC midnight of the trading day, like the VN bars. */
-export async function getDaily(symbol: string, range = "5y"): Promise<Daily> {
-  const j = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol(symbol))}?range=${range}&interval=1d&events=div`);
+/**
+ * OHLCV (split-adjusted, in USD), oldest first. Daily bars: time = UTC midnight of the trading day, like the VN bars;
+ * intraday bars (interval 1m, 15m, 60m…): the bar's start time.
+ */
+export async function getDaily(symbol: string, range = "5y", interval = "1d"): Promise<Daily> {
+  const j = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol(symbol))}?range=${range}&interval=${interval}&events=div`);
   const r = j.chart?.result?.[0];
   if (!r?.timestamp) throw new Error("no data");
   const q = r.indicators.quote[0];
-  const day = (t: number) => Math.floor(t / 86400) * 86400; // US sessions fall inside one UTC day
+  const day = interval === "1d" ? (t: number) => Math.floor(t / 86400) * 86400 : (t: number) => t; // US sessions fall inside one UTC day
   const bars: Bar[] = [];
   (r.timestamp as number[]).forEach((t, i) => {
     const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];

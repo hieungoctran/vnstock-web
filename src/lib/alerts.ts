@@ -1,5 +1,7 @@
 // End-of-day alerts: the zone / signal changes of watched stocks, sent by email and/or Telegram.
-import { nf, pf } from "./format";
+import { pf } from "./format";
+import { nyParts } from "./us/clock";
+import { isUsKey, keyCode, keyHref, keyPrice } from "./watchKey";
 import type { Mailer } from "./mail";
 import { ZONE_LABEL, type Zone } from "./scoring/zone";
 import { markSent, setChannel, unsentEvents, watchersOf, type SignalEvent } from "./users";
@@ -19,8 +21,13 @@ function grouped(events: SignalEvent[]) {
   for (const e of events) (by.get(e.code) ?? by.set(e.code, []).get(e.code)!).push(e);
   return by;
 }
-const sessionDay = (events: SignalEvent[]) =>
-  new Date(Math.max(...events.map((e) => e.at)) + 7 * 3600e3).toISOString().slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+/** Session date (dd/mm) of the latest event: Vietnam date, or New York date for US stocks (their close is at night in Vietnam). */
+const sessionDay = (events: SignalEvent[]) => {
+  const e = events.reduce((a, b) => (b.at > a.at ? b : a));
+  const ymd = isUsKey(e.code) ? nyParts(e.at).ymd : new Date(e.at + 7 * 3600e3).toISOString().slice(0, 10);
+  return ymd.split("-").reverse().slice(0, 2).join("/");
+};
+const label = (k: string) => (isUsKey(k) ? `${keyCode(k)} (Mỹ)` : k);
 
 /** Telegram (HTML parse mode) */
 export function alertTelegram(events: SignalEvent[]): string {
@@ -28,9 +35,9 @@ export function alertTelegram(events: SignalEvent[]): string {
   for (const [code, evs] of grouped(events)) {
     const last = evs.at(-1)!;
     parts.push([
-      `<b>${code}</b> ${nf(last.close)} (${pf(last.change_pct, 1, true)})`,
+      `<b>${label(code)}</b> ${keyPrice(code, last.close)} (${pf(last.change_pct, 1, true)})`,
       ...evs.map((e) => `• ${KIND_VI[e.kind]}: ${eventLabel(e, e.prev)} → <b>${eventLabel(e, e.next)}</b>`),
-      `<a href="${SITE_URL}/co-phieu/${code}">Xem chi tiết ${code}</a>`,
+      `<a href="${SITE_URL}${keyHref(code)}">Xem chi tiết ${keyCode(code)}</a>`,
     ].join("\n"));
   }
   parts.push("<i>Công cụ tham khảo, không phải khuyến nghị đầu tư. Tắt cảnh báo Telegram: /tat</i>");
@@ -41,7 +48,7 @@ export function alertEmail(events: SignalEvent[]): { subject: string; html: stri
   const by = grouped(events);
   const codes = [...by.keys()];
   const day = sessionDay(events);
-  const subject = `[VN Stock Lens] ${codes.slice(0, 4).join(", ")}${codes.length > 4 ? ` +${codes.length - 4}` : ""}: thay đổi tín hiệu phiên ${day}`;
+  const subject = `[VN Stock Lens] ${codes.slice(0, 4).map(keyCode).join(", ")}${codes.length > 4 ? ` +${codes.length - 4}` : ""}: thay đổi tín hiệu phiên ${day}`;
   const color = (e: SignalEvent, v: string | null) =>
     v === "BUY" || v === "BUY_ZONE" || v === "NEAR_BOTTOM" ? "#16a34a" : v === "SELL" || v === "SELL_ZONE" || v === "NEAR_TOP" ? "#dc2626" : "#334155";
   const blocks = [...by].map(([code, evs]) => {
@@ -49,11 +56,11 @@ export function alertEmail(events: SignalEvent[]): { subject: string; html: stri
     const rows = evs.map((e) =>
       `<tr><td style="padding:2px 12px 2px 0;color:#64748b">${KIND_VI[e.kind]}</td><td>${esc(eventLabel(e, e.prev))} → <b style="color:${color(e, e.next)}">${esc(eventLabel(e, e.next))}</b></td></tr>`).join("");
     return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin:0 0 12px">
-      <div style="font-size:16px"><a href="${SITE_URL}/co-phieu/${code}" style="color:#0f172a;font-weight:700;text-decoration:none">${code}</a>
-        <span style="color:#334155">${nf(last.close)}</span>
+      <div style="font-size:16px"><a href="${SITE_URL}${keyHref(code)}" style="color:#0f172a;font-weight:700;text-decoration:none">${label(code)}</a>
+        <span style="color:#334155">${keyPrice(code, last.close)}</span>
         <span style="color:${last.change_pct >= 0 ? "#16a34a" : "#dc2626"}">${pf(last.change_pct, 1, true)}</span></div>
       <table style="margin-top:6px;font-size:14px;border-collapse:collapse">${rows}</table>
-      <a href="${SITE_URL}/co-phieu/${code}" style="display:inline-block;margin-top:8px;font-size:13px;color:#2563eb">Xem chi tiết ${code} →</a>
+      <a href="${SITE_URL}${keyHref(code)}" style="display:inline-block;margin-top:8px;font-size:13px;color:#2563eb">Xem chi tiết ${keyCode(code)} →</a>
     </div>`;
   }).join("");
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#0f172a">
@@ -65,9 +72,9 @@ export function alertEmail(events: SignalEvent[]): { subject: string; html: stri
   </div>`;
   const text = [`Cập nhật tín hiệu phiên ${day}`, "",
     ...[...by].flatMap(([code, evs]) => [
-      `${code} ${nf(evs.at(-1)!.close)} (${pf(evs.at(-1)!.change_pct, 1, true)})`,
+      `${label(code)} ${keyPrice(code, evs.at(-1)!.close)} (${pf(evs.at(-1)!.change_pct, 1, true)})`,
       ...evs.map((e) => `- ${KIND_VI[e.kind]}: ${eventLabel(e, e.prev)} -> ${eventLabel(e, e.next)}`),
-      `${SITE_URL}/co-phieu/${code}`, "",
+      `${SITE_URL}${keyHref(code)}`, "",
     ]),
     `Tắt email cảnh báo: ${SITE_URL}/theo-doi`].join("\n");
   return { subject, html, text };

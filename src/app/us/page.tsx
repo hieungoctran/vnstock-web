@@ -10,6 +10,7 @@ import type { ScoreRow } from "@/lib/cache";
 import { nf, pf, usd } from "@/lib/format";
 import { getIndexBars, listUsScores, US_INDICES, US_STOCKS, usScanStatus } from "@/lib/us";
 import { getUsMarketNews } from "@/lib/us/news";
+import { listEarnings, nyDate, reportTime } from "@/lib/us/earnings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Thị trường US (S&P 500) — VN Stock Lens" };
@@ -28,6 +29,8 @@ export default async function UsHome() {
     arr.filter((s) => (key === "short_score" ? s.short_signal : s.long_signal) === signal)
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const st = usScanStatus();
+  const now = Date.now();
+  const earnings = listEarnings(nyDate(now), nyDate(now, 14)).filter((e) => now < reportTime(e.date, e.timing)).slice(0, 8);
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
   // newest entries first in each group, so the table changes as stocks enter and leave their zones
   const zoneRows: ZoneRow[] = rankZoneRows(liquid).map((s) => ({
@@ -56,17 +59,17 @@ export default async function UsHome() {
 
       <UsSearch stocks={US_STOCKS.map((x) => ({ code: x.code, name: x.name }))} />
 
-      <Panel title="Vùng tiềm năng hằng ngày · S&P 500">
+      <Panel title="Vùng tiềm năng hằng ngày · S&P 500" right={<Link href="/us/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
           Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, <b className="text-up/70">gần đáy nhưng chưa xác nhận</b> hoặc <b className="text-down">gần vùng đỉnh</b>,
           cập nhật mỗi ngày sau khi phiên Mỹ đóng cửa (khoảng 4–5 giờ sáng giờ Việt Nam). Cùng bộ luật với thị trường VN, giá tính bằng USD.
           Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm. Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>
-        <ZoneTable rows={zoneRows} scanning={st.running} hrefBase="/us/" moreHref={null} />
+        <ZoneTable rows={zoneRows} scanning={st.running} hrefBase="/us/" moreHref="/us/bo-loc" />
       </Panel>
 
       <Panel title="Bảng xếp hạng tín hiệu · S&P 500" right={
-        <span className="text-xs text-mute">{st.running ? `Đang quét ${st.done}/${st.total}…` : updatedAt ? `${scores.length} mã · cập nhật ${vnTime(updatedAt)}` : ""}</span>
+        <span className="text-xs text-mute">{st.running ? `Đang quét ${st.done}/${st.total}…` : updatedAt ? `${scores.length} mã · cập nhật ${vnTime(updatedAt)}` : ""} · <Link href="/us/bo-loc" className="text-accent hover:underline">Mở bộ lọc đầy đủ →</Link></span>
       }>
         {scores.length === 0 ? (
           <p className="text-sm text-mute">{st.running ? `Đang quét lần đầu (${st.done}/${st.total} mã), tải lại trang sau vài phút.` : "Chưa có dữ liệu xếp hạng: máy chủ sẽ tự quét sau phiên Mỹ. Bạn vẫn có thể xem từng mã qua ô tìm kiếm phía trên."}</p>
@@ -79,6 +82,21 @@ export default async function UsHome() {
           </div>
         )}
         {scores.length > 0 && <p className="mt-4 text-xs text-mute">Chỉ tính mã có giá trị giao dịch TB 20 phiên ≥ {usd(MIN_LIQ, 0)}.</p>}
+      </Panel>
+
+      <Panel title="Lịch báo cáo KQKD sắp tới" right={<Link href="/us/lich-bao-cao" className="text-xs text-accent hover:underline">Lịch đầy đủ & đánh giá nhận định · PREMIUM →</Link>}>
+        {earnings.length === 0 ? <p className="text-sm text-mute">Không có báo cáo nào của S&amp;P 500 trong 2 tuần tới.</p> : (
+          <ul className="grid gap-x-6 sm:grid-cols-2">
+            {earnings.map((e) => (
+              <li key={e.id} className="flex items-baseline gap-2 border-b border-line/50 py-1.5 text-sm">
+                <span className="num w-12 text-xs text-mute">{e.date.slice(8, 10)}/{e.date.slice(5, 7)}</span>
+                <Link href={`/us/${e.code}`} className="w-14 font-semibold hover:text-accent">{e.code}</Link>
+                <span className="min-w-0 flex-1 truncate text-xs text-mute">{e.name}</span>
+                <span className="text-[11px] text-mute">{e.timing === "bmo" ? "Trước mở cửa" : e.timing === "amc" ? "Sau đóng cửa" : "Chưa rõ giờ"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel title="Tin thị trường Mỹ" right={<span className="text-xs text-mute">CNBC · MarketWatch · Investing.com (tiếng Anh)</span>}>

@@ -5,6 +5,7 @@
 // - daily cleanup of long-expired cache rows;
 // - the gold / bitcoin / oil news desk refreshed every 10 minutes;
 // - the S&P 500 scored after each US close (16:15 New York time), in parallel with the Vietnamese scan;
+// - US earnings calendar: calls locked before each report, graded after (hourly);
 // - email / Telegram alerts for watched stocks whose zone or signal changed at the close.
 import { listScores, purgeExpired } from "./cache";
 import { getStockList } from "./providers";
@@ -14,6 +15,7 @@ import { mailEnabled, sendMail } from "./mail";
 import { botEnabled, telegramSender } from "./telegram";
 import { getAnalysis, getDesk, gradeEvents } from "./commodities";
 import { lastUsCloseCutoff, listUsScores, runUsScan, US_STOCKS, usScanStatus } from "./us";
+import { earningsTick } from "./us/earnings";
 
 const CHECK_EVERY_MS = 10 * 60_000;
 const CLOSE_HOUR_VN = 16;
@@ -44,6 +46,7 @@ async function tick() {
     getDesk().catch((e) => console.warn("[scheduler] hang-hoa:", e.message));
     getAnalysis(); // makes sure the bundled analysis is in the event history
     gradeEvents().then((n) => n && console.log(`[scheduler] graded ${n} commodity events`)).catch((e) => console.warn("[scheduler] grading:", e.message));
+    earningsTick((m) => console.log("[earnings]", m)).catch((e) => console.warn("[scheduler] earnings:", e.message));
     if (!usScanStatus().running) {
       const uc = lastUsCloseCutoff();
       const uf = listUsScores().filter((r) => r.updated_at >= uc && r.zone_days != null).length;
@@ -67,7 +70,7 @@ async function tick() {
       console.log(`[scheduler] scan done: ${st.done - st.failed}/${st.total} ok, ${st.failed} failed, ${Math.round((Date.now() - t) / 60000)} min`);
     }
     // alerts go out once the scan is finished, so each user gets one message per session
-    if ((mailEnabled() || botEnabled()) && !scanStatus().running) {
+    if ((mailEnabled() || botEnabled()) && !scanStatus().running && !usScanStatus().running) {
       const n = await dispatchAlerts({ mail: mailEnabled() ? sendMail : undefined, telegram: botEnabled() ? telegramSender() : undefined });
       if (n) console.log(`[scheduler] sent ${n} alert messages`);
     }

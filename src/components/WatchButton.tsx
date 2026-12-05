@@ -2,6 +2,7 @@
 // Stock page: add / remove the stock from the user's watchlist.
 import Link from "next/link";
 import { useState } from "react";
+import { keyHref } from "@/lib/watchKey";
 
 export default function WatchButton({ code, signedIn, watching }: { code: string; signedIn: boolean; watching: boolean }) {
   const [on, setOn] = useState(watching);
@@ -11,7 +12,7 @@ export default function WatchButton({ code, signedIn, watching }: { code: string
 
   if (!signedIn)
     return (
-      <Link href={`/dang-nhap?next=/co-phieu/${code}`} className={`${cls} border-line text-mute hover:bg-panel-2 hover:text-ink`}>
+      <Link href={`/dang-nhap?next=${keyHref(code)}`} className={`${cls} border-line text-mute hover:bg-panel-2 hover:text-ink`}>
         ☆ Theo dõi & nhận cảnh báo
       </Link>
     );
@@ -19,7 +20,7 @@ export default function WatchButton({ code, signedIn, watching }: { code: string
   const toggle = async () => {
     setBusy(true); setErr(null);
     const r = on
-      ? await fetch(`/api/watchlist?code=${code}`, { method: "DELETE" })
+      ? await fetch(`/api/watchlist?code=${encodeURIComponent(code)}`, { method: "DELETE" })
       : await fetch("/api/watchlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) setOn(!on); else setErr(j.error ?? "Có lỗi, thử lại.");

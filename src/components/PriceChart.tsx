@@ -6,6 +6,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bollinger, rsi, sma } from "@/lib/indicators";
 import { marketOpenNow, TIMEFRAMES, type Timeframe } from "@/lib/market";
+import { nyOffsetSec, usMarketOpenNow } from "@/lib/us/clock";
 import type { Bar } from "@/lib/types";
 
 const RANGES = [
@@ -27,8 +28,10 @@ export const chartTheme = {
 
 type Series = { candles: ISeriesApi<"Candlestick">; lines: ISeriesApi<SeriesType>[]; vol: ISeriesApi<"Histogram">; rsi: ISeriesApi<"Line"> };
 
-/** staticDaily: show only the daily bars given (no polling, no intraday timeframes), e.g. for US stocks. */
-export default function PriceChart({ symbol, bars: initial, height = 520, staticDaily = false }: { symbol: string; bars: Bar[]; height?: number; staticDaily?: boolean }) {
+/** market "us": bars from /api/us/bars, New York session hours and New York time on intraday charts. */
+export default function PriceChart({ symbol, bars: initial, height = 520, market = "vn" }: { symbol: string; bars: Bar[]; height?: number; market?: "vn" | "us" }) {
+  const us = market === "us";
+  const isOpen = us ? usMarketOpenNow : marketOpenNow;
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<Series | null>(null);
@@ -47,10 +50,10 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
 
   // ---- data: load on timeframe change, then poll while the market is open ----
   const load = useCallback(async (which: Timeframe, signal?: AbortSignal) => {
-    const r = await fetch(`/api/bars/${symbol}?tf=${which}`, { signal, cache: "no-store" });
+    const r = await fetch(`${us ? "/api/us/bars/" : "/api/bars/"}${encodeURIComponent(symbol)}?tf=${which}`, { signal, cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()) as { bars: Bar[]; live: boolean; fetchedAt: number };
-  }, [symbol]);
+  }, [symbol, us]);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -73,16 +76,15 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
       } catch { /* keep the last data; try again next tick */ }
       if (first) setLoading(false);
       first = false;
-      if (!ac.signal.aborted && marketOpenNow() && document.visibilityState === "visible") timer = setTimeout(tick, POLL_MS);
-      else if (!ac.signal.aborted && marketOpenNow()) timer = setTimeout(tick, POLL_MS * 4); // hidden tab: slow down
+      if (!ac.signal.aborted && isOpen() && document.visibilityState === "visible") timer = setTimeout(tick, POLL_MS);
+      else if (!ac.signal.aborted && isOpen()) timer = setTimeout(tick, POLL_MS * 4); // hidden tab: slow down
       else setLive(false);
     };
     // Daily data came with the page; during the session fetch it again right away so the last candle is current.
-    if (staticDaily) { setBars(initial); setBarsTf("D"); }
-    else if (tf === "D" && !marketOpenNow()) { setBars(initial); setBarsTf("D"); setLive(false); }
+    if (tf === "D" && !isOpen()) { setBars(initial); setBarsTf("D"); setLive(false); }
     else tick();
     return () => { ac.abort(); if (timer) clearTimeout(timer); };
-  }, [tf, load, initial, staticDaily]);
+  }, [tf, load, initial]);
 
   // ---- chart: rebuilt when the timeframe or overlays change ----
   useEffect(() => {
@@ -124,8 +126,10 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
   useEffect(() => {
     const s = seriesRef.current, chart = chartRef.current;
     if (!s || !chart || !bars.length || barsTf !== tf) return; // wait for this timeframe's data
-    // Intraday times are shown in Vietnam time: the chart library formats timestamps as UTC.
-    const t = (b: Bar) => (intraday ? b.time + VN_OFFSET_S : b.time) as UTCTimestamp;
+    // Intraday times are shown in local market time (Vietnam / New York): the chart library formats timestamps as UTC.
+    const offs = new Map<number, number>();
+    const nyOff = (time: number) => { const d = Math.floor(time / 86400); let o = offs.get(d); if (o === undefined) offs.set(d, (o = nyOffsetSec(time))); return o; };
+    const t = (b: Bar) => (intraday ? b.time + (us ? nyOff(b.time) : VN_OFFSET_S) : b.time) as UTCTimestamp;
     const close = bars.map((b) => b.close);
     const lineData = (vals: number[]) => bars.flatMap((b, i) => (Number.isFinite(vals[i]) ? [{ time: t(b), value: vals[i] }] : []));
     s.candles.setData(bars.map((b) => ({ time: t(b), open: b.open, high: b.high, low: b.low, close: b.close })));
@@ -145,18 +149,18 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
     const n = intraday ? INTRADAY_VIEW[tf as Exclude<Timeframe, "D">] : RANGES.find((r) => r.k === range)?.days ?? 0;
     if (!n) chart.timeScale().fitContent();
     else chart.timeScale().setVisibleLogicalRange({ from: bars.length - n, to: bars.length + 2 });
-  }, [bars, barsTf, tf, range, showBB, intraday]);
+  }, [bars, barsTf, tf, range, showBB, intraday, us]);
 
   const last = bars.at(-1);
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
-        {!staticDaily && <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label="Khung thời gian">
+        <div className="flex overflow-hidden rounded-md border border-line" role="group" aria-label="Khung thời gian">
           {(Object.keys(TIMEFRAMES) as Timeframe[]).map((k) => (
             <button key={k} onClick={() => setTf(k)} aria-pressed={tf === k}
               className={`px-2.5 py-1 ${tf === k ? "bg-accent/20 text-accent" : "text-mute hover:text-ink"}`}>{TIMEFRAMES[k].label}</button>
           ))}
-        </div>}
+        </div>
         {!intraday && (
           <div className="flex overflow-hidden rounded-md border border-line">
             {RANGES.map((r) => (
@@ -176,7 +180,7 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
               LIVE
             </span>
           ) : live === false ? <span className="text-[11px]">Ngoài giờ giao dịch</span> : null}
-          {last && <span className={`num rounded px-1 font-semibold text-ink transition-colors ${flash ? "bg-accent/25" : ""}`}>{last.close.toLocaleString(staticDaily ? "en-US" : "vi-VN")}</span>}
+          {last && <span className={`num rounded px-1 font-semibold text-ink transition-colors ${flash ? "bg-accent/25" : ""}`}>{last.close.toLocaleString(us ? "en-US" : "vi-VN")}</span>}
           {updatedAt && <span className="text-[11px]">· {new Date(updatedAt).toLocaleTimeString("vi-VN")}</span>}
         </div>
       </div>
@@ -185,7 +189,7 @@ export default function PriceChart({ symbol, bars: initial, height = 520, static
         <span><i className="mr-1 inline-block h-0.5 w-3 bg-[#f59e0b] align-middle" />MA50</span>
         <span><i className="mr-1 inline-block h-0.5 w-3 bg-[#c084fc] align-middle" />MA200</span>
         <span><i className="mr-1 inline-block h-0.5 w-3 bg-[#e879f9] align-middle" />RSI(14)</span>
-        {intraday && <span className="ml-auto">Giờ Việt Nam · mỗi nến {TIMEFRAMES[tf].label}</span>}
+        {intraday && <span className="ml-auto">{us ? "Giờ New York" : "Giờ Việt Nam"} · mỗi nến {TIMEFRAMES[tf].label}</span>}
       </div>
       <div ref={ref} style={{ height }} />
     </div>

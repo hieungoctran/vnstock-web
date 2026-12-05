@@ -5,6 +5,8 @@ import WatchlistManager, { LogoutButton, type WatchRow } from "@/components/Watc
 import { Panel } from "@/components/ui";
 import { currentUser } from "@/lib/auth";
 import { getScore } from "@/lib/cache";
+import { getUsScore, getUsStock } from "@/lib/us";
+import { isUsKey, keyCode, keyHref } from "@/lib/watchKey";
 import { getStockList } from "@/lib/providers";
 import { shortCompany } from "@/lib/search";
 import { eventLabel, KIND_VI } from "@/lib/alerts";
@@ -21,9 +23,10 @@ export default async function WatchPage() {
   const codes = listWatch(u.id);
   const names = new Map((await getStockList().catch(() => [])).map((s) => [s.code, s.companyName]));
   const rows: WatchRow[] = codes.map((c) => {
-    const s = getScore(c);
+    const us = isUsKey(c);
+    const s = us ? getUsScore(keyCode(c)) : getScore(c);
     return {
-      code: c, company: shortCompany(names.get(c) ?? s?.name ?? ""), close: s?.close ?? null, changePct: s?.change_pct ?? null,
+      code: c, company: us ? getUsStock(keyCode(c))?.name ?? s?.name ?? "" : shortCompany(names.get(c) ?? s?.name ?? ""), close: s?.close ?? null, changePct: s?.change_pct ?? null,
       zone: s?.zone ?? null, shortSignal: s?.short_signal ?? null, longSignal: s?.long_signal ?? null,
     };
   });
@@ -69,7 +72,7 @@ export default async function WatchPage() {
             {events.map((e) => (
               <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2">
                 <span className="num w-12 text-xs text-mute">{new Date(e.at + 7 * 3600e3).toISOString().slice(5, 10).split("-").reverse().join("/")}</span>
-                <Link href={`/co-phieu/${e.code}`} className="w-12 font-semibold hover:text-accent">{e.code}</Link>
+                <Link href={keyHref(e.code)} className="w-12 font-semibold hover:text-accent">{keyCode(e.code)}</Link>
                 <span className="text-mute">{KIND_VI[e.kind]}:</span>
                 <span>{eventLabel(e, e.prev)} → <b>{eventLabel(e, e.next)}</b></span>
               </li>
