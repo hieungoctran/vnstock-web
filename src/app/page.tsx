@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import NewsFeed from "@/components/NewsFeed";
 import ScanPanel from "@/components/ScanPanel";
-import MarketTabs from "@/components/MarketTabs";
 import SeriesChart from "@/components/SeriesChart";
 import TopList from "@/components/TopList";
 import ZoneTable, { type ZoneRow } from "@/components/ZoneTable";
@@ -49,7 +48,6 @@ export default async function Home() {
 
   return (
     <div className="space-y-6">
-      <MarketTabs />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {idx.map(({ s, n, bars }) => {
           const l = bars.at(-1), p = bars.at(-2);

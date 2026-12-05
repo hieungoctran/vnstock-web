@@ -1,6 +1,5 @@
 // Thị trường US: same layout as the Vietnamese home page, for the S&P 500.
 import Link from "next/link";
-import MarketTabs from "@/components/MarketTabs";
 import SeriesChart from "@/components/SeriesChart";
 import TopList from "@/components/TopList";
 import UsSearch from "@/components/UsSearch";
@@ -41,7 +40,6 @@ export default async function UsHome() {
 
   return (
     <div className="space-y-6">
-      <MarketTabs />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {idx.map(({ s, n, bars }) => {
           const l = bars.at(-1), p = bars.at(-2);

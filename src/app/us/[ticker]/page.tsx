@@ -1,7 +1,6 @@
 // US stock page: same template as the Vietnamese one (gauges, chart, verdict tabs), prices in USD.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import MarketTabs from "@/components/MarketTabs";
 import PriceChart from "@/components/PriceChart";
 import SeriesChart from "@/components/SeriesChart";
 import Tabs from "@/components/Tabs";
@@ -38,7 +37,6 @@ export default async function UsStockPage({ params }: { params: Promise<{ ticker
 
   return (
     <div className="space-y-5">
-      <MarketTabs />
       <Header b={b} a={a} />
       {!a ? (
         <Panel><p className="text-mute">Chưa đủ dữ liệu giá (cần ít nhất 60 phiên) để phân tích mã này.</p></Panel>
