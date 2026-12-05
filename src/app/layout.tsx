@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import AccountButton from "@/components/AccountButton";
+import Credits from "@/components/Credits";
 import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             VNDirect, có thể trễ hoặc sai lệch. Bạn tự chịu trách nhiệm với quyết định giao dịch của mình.
           </div>
           <p className="mt-3">Biểu đồ: <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener noreferrer" className="hover:text-accent">TradingView Lightweight Charts™</a> · Dữ liệu: VNDirect · Tin tức: CafeF, Vietstock, VnEconomy, VNDirect</p>
+          <Credits />
         </footer>
       </body>
     </html>
