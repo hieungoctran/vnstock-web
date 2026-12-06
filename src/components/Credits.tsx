@@ -9,7 +9,7 @@ export default function Credits() {
   return (
     <section className="mt-4 flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Thông tin tác giả">
       <div className="space-y-2 text-sm text-ink">
-        <div><span className="text-mute">Vibe Coder:</span> <b>Hiếu Trần</b></div>
+        <div><span className="text-mute">Author:</span> <b>Hiếu Trần</b></div>
         <div>
           <div className="font-semibold text-accent">Nhận tư vấn miễn phí</div>
           <div className="mt-0.5">

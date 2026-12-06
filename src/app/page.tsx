@@ -44,7 +44,7 @@ export default async function Home() {
   const bottomRows: BottomRow[] = rankPicks(liquid).map((s) => ({
     code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct, group: s.group,
     rangePos: s.range_pos ?? 0,
-    bounced: !!s.bounced, days: s.zone_days ?? null,
+    bounced: !!s.bounced,
   }));
 
   return (

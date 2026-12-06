@@ -11,8 +11,6 @@ export interface BottomRow {
   /** 0 = at the multi-year low, 1 = at the high */
   rangePos: number;
   bounced: boolean;
-  /** sessions in a row in the cheap part of the range */
-  days: number | null;
 }
 
 /** "Cân nhắc mua": all criteria met (green rank); "Xem xét gom dần": reputable and cheap, backtest below the bar */
@@ -40,7 +38,6 @@ function RangeBar({ pos }: { pos: number }) {
 const Bounce = ({ on }: { on: boolean }) => on
   ? <span className="whitespace-nowrap rounded border border-up/40 bg-up/15 px-1.5 py-px text-[10px] font-semibold text-up">Đã bật lên</span>
   : <span className="whitespace-nowrap text-[11px] text-mute">Chưa bật lên</span>;
-const days = (d: number | null) => (d == null || d < 1 ? "" : d <= 3 ? (d === 1 ? "Mới hôm nay" : `Mới · ${d} phiên`) : d >= 250 ? "> 1 năm" : `${d} phiên`);
 
 const PAGE = 15;
 
@@ -84,7 +81,6 @@ export default function BottomTable({ rows, scanning }: { rows: BottomRow[]; sca
                   <th className="pl-4 font-normal" title="Vị trí giá giữa mức thấp nhất (0%) và cao nhất (100%) của 3 năm">Biên giá 3 năm</th>
                   <th className="pl-4 font-normal">Gợi ý</th>
                   <th className="pl-3 font-normal">Tín hiệu</th>
-                  <th className="pl-3 font-normal" title="Số phiên liên tiếp giá ở vùng thấp nhất 3 năm">Trong vùng</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,7 +94,6 @@ export default function BottomTable({ rows, scanning }: { rows: BottomRow[]; sca
                     <td className="pl-4"><RangeBar pos={r.rangePos} /></td>
                     <td className="pl-4"><Advice pick={r.group === "PICK"} /></td>
                     <td className="pl-3"><Bounce on={r.bounced} /></td>
-                    <td className="whitespace-nowrap pl-3 text-[11px] text-mute">{days(r.days)}</td>
                   </tr>
                 ))}
               </tbody>
