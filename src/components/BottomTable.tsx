@@ -20,8 +20,8 @@ export interface BottomRow {
 }
 
 const FILTERS = [
-  { k: "PICK", label: "Đạt đủ tiêu chí" },
-  { k: "LOW_BT", label: "Giá thấp, backtest chưa đạt" },
+  { k: "PICK", label: "Cân nhắc mua" },
+  { k: "LOW_BT", label: "Xem xét gom dần" },
 ] as const;
 
 /** a small bar: where the price sits between its multi-year low and high */

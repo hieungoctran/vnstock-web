@@ -66,13 +66,16 @@ export default async function Home() {
       </div>
 
       <Panel title="Bắt đáy cổ phiếu uy tín" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
-        <p className="mb-3 text-xs leading-relaxed text-mute">
-          Mỗi ngày sau phiên, lọc các mã đạt đủ 3 điều kiện:
-          (1) <b className="text-ink">công ty lớn, uy tín</b>: vốn điều lệ ≥ {nf(TABLE_MIN_CHARTER / 1e9, 0)} tỷ, có lãi cả {PROFIT_YEARS} năm tài chính gần nhất và 4 quý gần nhất, niêm yết ≥ {MIN_LISTED_YEARS} năm;
-          (2) <b className="text-up">giá thuộc vùng thấp nhất {LOW_YEARS} năm</b>: nằm trong {pf(CHEAP_POS, 0)} dưới cùng của biên giá {LOW_YEARS} năm;
-          (3) <b className="text-ink">backtest tốt</b>: tín hiệu BUY của chính mã này trong ~5 năm có tỷ lệ tăng giá sau 10 và 20 phiên trung bình ≥ {pf(BT_MIN, 0)}.
-          Thanh khoản ≥ {ty(MIN_LIQ, 0)}/phiên. Mã gần đáy nhất xếp trước. Đây là vùng gom dần (chia 2–3 lần), giá có thể còn giảm thêm; ưu tiên mã đã có tín hiệu bật lên.
-        </p>
+        <div className="mb-3 space-y-1 text-xs leading-relaxed text-mute">
+          <p>Mỗi ngày sau phiên, lọc các mã đạt đủ 3 điều kiện:</p>
+          <ol className="space-y-0.5 pl-1">
+            <li>(1) <b className="text-ink">Công ty lớn, uy tín</b>: vốn điều lệ ≥ {nf(TABLE_MIN_CHARTER / 1e9, 0)} tỷ, có lãi cả {PROFIT_YEARS} năm tài chính gần nhất và 4 quý gần nhất, niêm yết ≥ {MIN_LISTED_YEARS} năm.</li>
+            <li>(2) <b className="text-up">Giá thuộc vùng thấp nhất {LOW_YEARS} năm</b>: nằm trong {pf(CHEAP_POS, 0)} dưới cùng của biên giá {LOW_YEARS} năm.</li>
+            <li>(3) <b className="text-ink">Backtest tốt</b>: tín hiệu BUY của chính mã này trong ~5 năm có tỷ lệ tăng giá sau 10 và 20 phiên trung bình ≥ {pf(BT_MIN, 0)}.</li>
+          </ol>
+          <p>Thanh khoản ≥ {ty(MIN_LIQ, 0)}/phiên. Mã gần đáy nhất xếp trước. Đây là vùng gom dần (chia 2–3 lần), giá có thể còn giảm thêm; ưu tiên mã đã có tín hiệu bật lên.</p>
+          <p><b className="text-up">Cân nhắc mua</b>: đạt đủ 3 điều kiện. <b className="text-ink">Xem xét gom dần</b>: đạt (1) và (2) nhưng backtest chưa đạt (3).</p>
+        </div>
         <BottomTable rows={bottomRows} scanning={scanning} />
       </Panel>
 
