@@ -43,8 +43,8 @@ export default async function Home() {
   // bottom fishing: reputable companies at the cheapest part of their multi-year range, whose BUY signal has worked
   const bottomRows: BottomRow[] = rankPicks(liquid).map((s) => ({
     code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct, group: s.group,
-    rangePos: s.range_pos ?? 0, aboveLow: s.above_low ?? 0, win10: s.bt_win10 ?? null, win20: s.bt_win20 ?? null,
-    charter: s.charter ?? null, bounced: !!s.bounced, days: s.zone_days ?? null,
+    rangePos: s.range_pos ?? 0,
+    bounced: !!s.bounced, days: s.zone_days ?? null,
   }));
 
   return (
