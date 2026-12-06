@@ -9,7 +9,7 @@ import type { BacktestStats, ScoreResult } from "@/lib/types";
 
 export function ZoneCard({ z }: { z: ZoneResult }) {
   return (
-    <GaugeCard title="Vùng giá · đáy / đỉnh" badge={<ZoneBadge zone={z.zone} size="sm" />} note={ZONE_NOTE[z.zone]}>
+    <GaugeCard title="Vùng giá · đáy / đỉnh" badge={<ZoneBadge zone={z.zone} size="sm" />} note={z.zone === "RISKY_BOTTOM" && z.reputation?.ok ? "giảm sâu, cty lớn có lãi đều: có thể gom dần" : ZONE_NOTE[z.zone]}>
       <Gauge value={z.extremity} segments={ZONE_SEGMENTS} label="Vùng giá" minLabel="Đáy" maxLabel="Đỉnh" />
     </GaugeCard>
   );
@@ -168,11 +168,17 @@ export function ZonePanel({ z, us = false }: { z: ZoneResult; us?: boolean }) {
             {z.confirmations.length > 0 && (
               <ul className="mt-2 list-disc pl-5 text-xs text-mute">{z.confirmations.map((c) => <li key={c}>{c}</li>)}</ul>
             )}
+            {z.reputation && (z.zone === "RISKY_BOTTOM" || z.zone === "NEAR_BOTTOM" || z.zone === "BUY_ZONE") && (
+              <div className="mt-2 text-xs">
+                <span className={z.reputation.ok ? "font-semibold text-up" : "font-semibold text-mute"}>{z.reputation.ok ? "Công ty uy tín" : "Chưa đạt tiêu chí công ty uy tín"}</span>
+                <ul className="mt-1 space-y-0.5 text-mute">{z.reputation.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+              </div>
+            )}
             <div className="mt-3"><ZoneBar value={z.extremity} /></div>
             <div className="mt-1 flex justify-between text-[10px] text-mute"><span>−100 · đáy</span><span>trung tính</span><span>đỉnh · +100</span></div>
           </div>
           <CriteriaTable neutral r={{ score: z.extremity, signal: "HOLD", criteria: z.criteria, coverage: 1 }} />
-          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy, ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot;.</p>
+          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy, ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot;; nếu là công ty uy tín (doanh nghiệp lớn, có lãi liên tục 8 quý, niêm yết ≥ 3 năm) thì vẫn được gợi ý gom dần.</p>
         </div>
         {!us && <div>
           <h4 className="mb-2 text-sm font-semibold">Kiểm chứng trên toàn thị trường</h4>

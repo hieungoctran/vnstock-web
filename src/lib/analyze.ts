@@ -1,6 +1,7 @@
 import { backtestShort } from "./backtest";
 import { scoreLong } from "./scoring/long";
 import { prepareShort, scoreShortAt, tradePlan } from "./scoring/short";
+import { reputation } from "./scoring/reputation";
 import { prepareZone, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
 import type { BacktestStats, ScoreResult, StockBundle, TradePlan } from "./types";
 
@@ -29,6 +30,9 @@ export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Anal
   const long = scoreLong(b);
   const zp = prepareZone(b.bars);
   const zone = zoneAt(zp, i, long.coverage >= 0.3 ? long.score : null);
+  zone.reputation = reputation(b);
+  if (zone.zone === "RISKY_BOTTOM" && zone.reputation.ok)
+    zone.advice = "Giá giảm sâu, kết quả kinh doanh gần đây kém đi, nhưng đây là doanh nghiệp lớn, có lãi đều: có thể cân nhắc gom dần từng phần, không mua hết một lần và chấp nhận giá còn giảm thêm.";
   return {
     short,
     long,

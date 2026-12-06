@@ -7,6 +7,7 @@
 import { bollinger, rsi, sma } from "../indicators";
 import type { Bar, Criterion } from "../types";
 import { clamp, fmt, pct } from "./common";
+import type { Reputation } from "./reputation";
 
 export type Zone = "BUY_ZONE" | "NEAR_BOTTOM" | "RISKY_BOTTOM" | "SELL_ZONE" | "NEAR_TOP" | "NEUTRAL";
 export type Trend = "UP" | "DOWN" | "SIDEWAYS";
@@ -53,6 +54,8 @@ export interface ZoneResult {
   advice: string;
   criteria: Criterion[];
   confirmations: string[];
+  /** large, steadily profitable company (set by analyze): a deep drop is worth buying gradually */
+  reputation?: Reputation;
 }
 
 /** Rolling max/min over the last `n` values including i (monotonic deque, O(length)). */

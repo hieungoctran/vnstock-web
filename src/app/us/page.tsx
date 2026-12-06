@@ -35,7 +35,7 @@ export default async function UsHome() {
   // newest entries first in each group, so the table changes as stocks enter and leave their zones
   const zoneRows: ZoneRow[] = rankZoneRows(liquid).map((s) => ({
     code: s.code, company: names.get(s.code) || s.name, close: s.close, changePct: s.change_pct,
-    zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days,
+    zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days, reputable: !!s.reputable,
   }));
 
   return (
@@ -61,7 +61,7 @@ export default async function UsHome() {
 
       <Panel title="Vùng tiềm năng hằng ngày · S&P 500" right={<Link href="/us/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
-          Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đáng <b className="text-up">cân nhắc mua</b>: đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, hoặc <b className="text-up">gần đáy với cơ bản dài hạn tốt</b> (≥ 40 điểm, có thể mua dần); các mã gần đáy còn lại chỉ nên theo dõi.
+          Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đáng <b className="text-up">cân nhắc mua</b>: đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, hoặc <b className="text-up">gần đáy với cơ bản dài hạn tốt</b> (≥ 40 điểm, có thể mua dần); và <b className="text-up">công ty có lãi liên tục 8 quý nhưng đang giảm sâu</b> (gom dần). Các mã gần đáy còn lại chỉ nên theo dõi.
           cập nhật mỗi ngày sau khi phiên Mỹ đóng cửa (khoảng 4–5 giờ sáng giờ Việt Nam). Cùng bộ luật với thị trường VN, giá tính bằng USD.
           Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>

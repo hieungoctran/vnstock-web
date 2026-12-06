@@ -42,6 +42,7 @@ export function getDb(): DatabaseSync {
   if (!cols.has("zone")) db.exec("ALTER TABLE scores ADD COLUMN zone TEXT");
   if (!cols.has("zone_score")) db.exec("ALTER TABLE scores ADD COLUMN zone_score REAL");
   if (!cols.has("zone_days")) db.exec("ALTER TABLE scores ADD COLUMN zone_days INTEGER");
+  if (!cols.has("reputable")) db.exec("ALTER TABLE scores ADD COLUMN reputable INTEGER");
   return db;
 }
 
@@ -113,6 +114,8 @@ export interface ScoreRow {
   zone_score: number | null;
   /// sessions in a row on the current side (bottom/top) of the zone threshold, 1 = entered today (null: older rows)
   zone_days?: number | null;
+  /// 1: large, steadily profitable company (scoring/reputation.ts), 0: not, null: older rows
+  reputable?: number | null;
   updated_at: number;
 }
 
@@ -121,12 +124,12 @@ export function saveScore(r: ScoreRow) {
     .prepare(
       `INSERT OR REPLACE INTO scores
        (code, floor, name, industry, close, change_pct, avg_value, short_score, short_signal,
-        long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, reputable, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       r.code, r.floor, r.name, r.industry, r.close, r.change_pct, r.avg_value, r.short_score,
-      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.updated_at,
+      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.reputable ?? null, r.updated_at,
     );
 }
 

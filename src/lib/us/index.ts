@@ -30,13 +30,14 @@ function db() {
     short_score REAL, short_signal TEXT, long_score REAL, long_signal TEXT, pe REAL, pb REAL, roe REAL,
     zone TEXT, zone_score REAL, updated_at INTEGER)`);
   if (!(d.prepare("PRAGMA table_info(us_scores)").all() as { name: string }[]).some((c) => c.name === "zone_days")) d.exec("ALTER TABLE us_scores ADD COLUMN zone_days INTEGER");
+  if (!(d.prepare("PRAGMA table_info(us_scores)").all() as { name: string }[]).some((c) => c.name === "reputable")) d.exec("ALTER TABLE us_scores ADD COLUMN reputable INTEGER");
   return d;
 }
 export function saveUsScore(r: ScoreRow) {
   db().prepare(`INSERT OR REPLACE INTO us_scores (code, floor, name, industry, close, change_pct, avg_value, short_score, short_signal,
-    long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, reputable, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(r.code, r.floor, r.name, r.industry, r.close, r.change_pct, r.avg_value, r.short_score, r.short_signal,
-      r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.updated_at);
+      r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.reputable ?? null, r.updated_at);
 }
 export const listUsScores = () => db().prepare("SELECT * FROM us_scores").all() as unknown as ScoreRow[];
 export const getUsScore = (code: string) => db().prepare("SELECT * FROM us_scores WHERE code = ?").get(code) as unknown as ScoreRow | undefined;
@@ -146,7 +147,8 @@ export function persistUsScore(b: StockBundle, a: Analysis): ScoreRow {
     avg_value: (a.avgValue20 || 0) / 1000, // the shared scoring assumes VN prices in thousand VND; US prices are in USD
     short_score: a.short.score, short_signal: a.short.signal, long_score: a.long.score, long_signal: a.long.signal,
     pe: b.ratios.PRICE_TO_EARNINGS?.value ?? null, pb: b.ratios.PRICE_TO_BOOK?.value ?? null, roe: b.ratios.ROAE_TR_AVG5Q?.value ?? null,
-    zone: a.zone.zone, zone_score: a.zone.extremity, zone_days: a.zoneDays, updated_at: Date.now(),
+    zone: a.zone.zone, zone_score: a.zone.extremity, zone_days: a.zoneDays,
+    reputable: a.zone.reputation ? Number(a.zone.reputation.ok) : null, updated_at: Date.now(),
   };
   saveUsScore(row);
   // alerts compare end-of-day states only: outside the New York session the data is the latest close

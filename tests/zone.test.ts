@@ -73,8 +73,8 @@ describe("days in zone and table order", () => {
 
   it("buy candidates only: new entries before long-running ones, priority stocks first", async () => {
     const { rankZoneRows } = await import("../src/lib/zoneRank");
-    const row = (code: string, zone: string, zone_score: number, zone_days: number | null, long_score = 0) =>
-      ({ code, zone, zone_score, zone_days, long_score }) as unknown as import("../src/lib/cache").ScoreRow;
+    const row = (code: string, zone: string, zone_score: number, zone_days: number | null, long_score = 0, reputable = 0) =>
+      ({ code, zone, zone_score, zone_days, long_score, reputable }) as unknown as import("../src/lib/cache").ScoreRow;
     const out = rankZoneRows([
       row("OLD", "NEAR_BOTTOM", -95, 40), row("NEW", "NEAR_BOTTOM", -55, 1), row("MID", "NEAR_BOTTOM", -80, 6),
       row("NEW2", "NEAR_BOTTOM", -70, 3), row("BUY", "BUY_ZONE", -60, 30), row("TOP", "NEAR_TOP", 70, 2), row("SELL", "SELL_ZONE", 55, 50),
@@ -84,5 +84,21 @@ describe("days in zone and table order", () => {
     expect(vn30).toEqual(["B", "V", "A"]); // buy zone first, then VN30 before the rest
     const solid = rankZoneRows([row("W", "NEAR_BOTTOM", -90, 1), row("S", "NEAR_BOTTOM", -55, 40, 45), row("B", "BUY_ZONE", -60, 2)]).map((r) => r.code);
     expect(solid).toEqual(["B", "S", "W"]); // near bottom with solid fundamentals before the other near-bottom stocks
+    const deep = rankZoneRows([row("W", "NEAR_BOTTOM", -60, 1), row("R", "RISKY_BOTTOM", -80, 5, -45, 1), row("J", "RISKY_BOTTOM", -90, 1, -45, 0)]).map((r) => r.code);
+    expect(deep).toEqual(["R", "W"]); // deep drop: kept for a reputable company, left out otherwise
+  });
+});
+
+describe("reputation", () => {
+  it("large, profitable 8 quarters, listed 3+ years", async () => {
+    const { reputation } = await import("../src/lib/scoring/reputation");
+    const q = (np: number[]) => np.map((v, i) => ({ fiscalDate: `2025-${i}`, items: { "23000": v } }));
+    const now = Date.parse("2026-12-01");
+    const base = { info: { code: "X", floor: "HOSE", companyName: "", shortName: "", listedDate: "2015-01-01" }, ratios: { MARKETCAP: { value: 20_000e9, date: "" } }, financials: q([1, 2, 3, 4, 5, 6, 7, 8]) };
+    expect(reputation(base, now).ok).toBe(true);
+    expect(reputation({ ...base, ratios: { MARKETCAP: { value: 2_000e9, date: "" } } }, now).ok).toBe(false);
+    expect(reputation({ ...base, ratios: {}, info: { ...base.info, indexCode: "VN30" } }, now).ok).toBe(true);
+    expect(reputation({ ...base, financials: q([1, 2, -3, 4, 5, 6, 7, 8]) }, now).ok).toBe(false);
+    expect(reputation({ ...base, info: { ...base.info, listedDate: "2025-06-01" } }, now).ok).toBe(false);
   });
 });

@@ -12,12 +12,16 @@ export const freshTier = (days: number | null | undefined) => (days == null ? 1 
 
 /** Near-bottom stocks with at least this long-term score are buy candidates too (sound business at a low price). */
 export const BUY_LONG_MIN = 40;
-/** Buy zone, or near the bottom with solid fundamentals. */
-export const isBuyCandidate = (zone: string | null | undefined, longScore: number) =>
-  zone === "BUY_ZONE" || (zone === "NEAR_BOTTOM" && longScore >= BUY_LONG_MIN);
+/**
+ * Buy zone, near the bottom with solid fundamentals, or a deep drop in a large, steadily profitable company
+ * ("uy tín", scoring/reputation.ts). Deep drops in other companies are left out entirely.
+ */
+export const isBuyCandidate = (zone: string | null | undefined, longScore: number, reputable?: boolean | number | null) =>
+  zone === "BUY_ZONE" || (zone === "NEAR_BOTTOM" && longScore >= BUY_LONG_MIN) || (zone === "RISKY_BOTTOM" && !!reputable);
 
 /**
- * Buy candidates only: confirmed bottoms (buy zone), near-bottom stocks with solid fundamentals, then the other
+ * Buy candidates only: confirmed bottoms (buy zone), near-bottom stocks with solid fundamentals, deep drops in
+ * reputable companies, then the other
  * bottoms waiting for confirmation. Stocks near a top are left
  * out (the table is for finding what to buy). Within each group: `priority` stocks first (VN30 on the Vietnamese
  * page), then the newest entries, then the deepest.
@@ -29,7 +33,8 @@ export function rankZoneRows(rows: ScoreRow[], priority: (r: ScoreRow) => boolea
   const near = rows.filter((s) => s.zone === "NEAR_BOTTOM");
   return [
     ...rows.filter((s) => s.zone === "BUY_ZONE").sort(order),
-    ...near.filter((s) => isBuyCandidate(s.zone, s.long_score)).sort(order),
+    // buy gradually: near the bottom with solid fundamentals, or a deep drop in a reputable company
+    ...rows.filter((s) => s.zone !== "BUY_ZONE" && isBuyCandidate(s.zone, s.long_score, s.reputable)).sort(order),
     ...near.filter((s) => !isBuyCandidate(s.zone, s.long_score)).sort(order),
   ];
 }

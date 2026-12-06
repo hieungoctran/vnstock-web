@@ -11,6 +11,8 @@ export interface ZoneRow {
   shortSignal: string; longScore: number;
   /** sessions in a row in this zone side, 1 = entered today */
   zoneDays?: number | null;
+  /** large, steadily profitable company: a deep drop (RISKY_BOTTOM) is shown as worth accumulating */
+  reputable?: boolean;
 }
 
 const FILTERS = [
@@ -29,12 +31,14 @@ function DaysTag({ d }: { d?: number | null }) {
   return <span className="whitespace-nowrap text-[11px] text-mute">{d >= 250 ? "> 1 năm" : `${d} phiên`}</span>;
 }
 
-const groupOf = (r: ZoneRow): Group => (isBuyCandidate(r.zone, r.longScore) ? "BUY" : "WATCH");
+const groupOf = (r: ZoneRow): Group => (isBuyCandidate(r.zone, r.longScore, r.reputable) ? "BUY" : "WATCH");
 const TONE: Record<Group, string> = { BUY: "text-up", WATCH: "text-up/60" };
-const action = (r: ZoneRow) => (r.zone === "BUY_ZONE" ? "Cân nhắc mua" : groupOf(r) === "BUY" ? "Cân nhắc mua dần" : "Theo dõi, chờ xác nhận");
+const action = (r: ZoneRow) => (r.zone === "BUY_ZONE" ? "Cân nhắc mua" : r.zone === "RISKY_BOTTOM" ? "Cty lớn giảm sâu · gom dần" : groupOf(r) === "BUY" ? "Cân nhắc mua dần" : "Theo dõi, chờ xác nhận");
 
 /** rows shown per filter: the strongest of each view */
 const PAGE = 10;
+/** a single filter shows more: every buy candidate fits */
+const FILTER_PAGE = 25;
 /** "Tất cả": a few of each group (rows arrive grouped and strongest first), spare slots go to the others. */
 const QUOTA: Record<Group, number> = { BUY: 8, WATCH: 2 };
 function mixTop(rows: ZoneRow[]): ZoneRow[] {
@@ -53,7 +57,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
   const counts: Record<string, number> = { ALL: rows.length, NEW: 0, BUY: 0, WATCH: 0 };
   for (const r of rows) { counts[groupOf(r)]++; if (isNew(r)) counts.NEW++; }
   const view = rows.filter((r) => f === "ALL" || (f === "NEW" ? isNew(r) : groupOf(r) === f));
-  const shown = f === "ALL" ? mixTop(rows) : view.slice(0, PAGE);
+  const shown = f === "ALL" ? mixTop(rows) : view.slice(0, FILTER_PAGE);
 
   return (
     <div className="space-y-3">
