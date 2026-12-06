@@ -71,7 +71,7 @@ describe("days in zone and table order", () => {
     expect(zoneStreak(p2, 200)).toBe(0); // flat: not in a zone
   });
 
-  it("puts new entries before long-running ones, then the deepest", async () => {
+  it("buy candidates only: new entries before long-running ones, priority stocks first", async () => {
     const { rankZoneRows } = await import("../src/lib/zoneRank");
     const row = (code: string, zone: string, zone_score: number, zone_days: number | null) =>
       ({ code, zone, zone_score, zone_days }) as unknown as import("../src/lib/cache").ScoreRow;
@@ -79,6 +79,8 @@ describe("days in zone and table order", () => {
       row("OLD", "NEAR_BOTTOM", -95, 40), row("NEW", "NEAR_BOTTOM", -55, 1), row("MID", "NEAR_BOTTOM", -80, 6),
       row("NEW2", "NEAR_BOTTOM", -70, 3), row("BUY", "BUY_ZONE", -60, 30), row("TOP", "NEAR_TOP", 70, 2), row("SELL", "SELL_ZONE", 55, 50),
     ]).map((r) => r.code);
-    expect(out).toEqual(["BUY", "NEW2", "NEW", "MID", "OLD", "SELL", "TOP"]);
+    expect(out).toEqual(["BUY", "NEW2", "NEW", "MID", "OLD"]); // stocks near a top are left out
+    const vn30 = rankZoneRows([row("A", "NEAR_BOTTOM", -90, 1), row("V", "NEAR_BOTTOM", -55, 40), row("B", "BUY_ZONE", -60, 2)], (r) => r.code === "V").map((r) => r.code);
+    expect(vn30).toEqual(["B", "V", "A"]); // buy zone first, then VN30 before the rest
   });
 });

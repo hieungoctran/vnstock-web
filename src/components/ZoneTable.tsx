@@ -1,5 +1,5 @@
 "use client";
-// "Vùng tiềm năng hằng ngày": stocks in a confirmed bottom (buy zone) and near a top, in one table.
+// "Vùng tiềm năng hằng ngày": buy candidates, stocks in a confirmed bottom (buy zone) or near one, VN30 first.
 import Link from "next/link";
 import { useState } from "react";
 import { tone, ZoneBadge } from "@/components/ui";
@@ -11,17 +11,21 @@ export interface ZoneRow {
   shortSignal: string; longScore: number;
   /** sessions in a row in this zone side, 1 = entered today */
   zoneDays?: number | null;
+  /** in the highlighted index (VN30): tagged, ranked first, and has its own filter */
+  highlight?: boolean;
 }
 
 const FILTERS = [
   { k: "ALL", label: "Tất cả" },
-  { k: "NEW", label: "Mới vào vùng" },
+  { k: "HL", label: "" }, // the highlighted index, e.g. "VN30"
   { k: "BUY", label: "Vùng mua" },
   { k: "WATCH", label: "Gần đáy · chờ xác nhận" },
-  { k: "TOP", label: "Gần đỉnh / vùng bán" },
+  { k: "NEW", label: "Mới vào vùng" },
 ] as const;
-type Group = Exclude<(typeof FILTERS)[number]["k"], "ALL" | "NEW">;
+type Group = "BUY" | "WATCH";
 const isNew = (r: ZoneRow) => r.zoneDays != null && r.zoneDays >= 1 && r.zoneDays <= FRESH_DAYS;
+
+const HlTag = ({ label }: { label?: string }) => <span className="ml-1.5 rounded border border-ref/50 px-1 text-[10px] font-semibold text-ref">{label}</span>;
 
 /** "Mới hôm nay" / "Mới · 2 phiên" / "14 phiên": how long the stock has been in this zone. */
 function DaysTag({ d }: { d?: number | null }) {
@@ -30,39 +34,41 @@ function DaysTag({ d }: { d?: number | null }) {
   return <span className="whitespace-nowrap text-[11px] text-mute">{d >= 250 ? "> 1 năm" : `${d} phiên`}</span>;
 }
 
-const groupOf = (z: string): Group => (z === "BUY_ZONE" ? "BUY" : z === "NEAR_BOTTOM" ? "WATCH" : "TOP");
-const TONE: Record<Group, string> = { BUY: "text-up", WATCH: "text-up/60", TOP: "text-down" };
+const groupOf = (z: string): Group => (z === "BUY_ZONE" ? "BUY" : "WATCH");
+const TONE: Record<Group, string> = { BUY: "text-up", WATCH: "text-up/60" };
 const ACTION: Record<string, string> = {
   BUY_ZONE: "Cân nhắc mua",
-  NEAR_BOTTOM: "Theo dõi, chưa mua",
-  SELL_ZONE: "Cân nhắc chốt lời",
-  NEAR_TOP: "Không mua đuổi",
+  NEAR_BOTTOM: "Theo dõi, chờ xác nhận",
 };
 
 /** rows shown per filter: the strongest of each view */
 const PAGE = 10;
 /** "Tất cả": a few of each group (rows arrive grouped and strongest first), spare slots go to the others. */
-const QUOTA: Record<Group, number> = { BUY: 4, WATCH: 3, TOP: 3 };
+const QUOTA: Record<Group, number> = { BUY: 6, WATCH: 4 };
 function mixTop(rows: ZoneRow[]): ZoneRow[] {
   const take = new Set<ZoneRow>();
   const by = (g: Group) => rows.filter((r) => groupOf(r.zone) === g);
-  for (const g of ["BUY", "WATCH", "TOP"] as Group[]) by(g).slice(0, QUOTA[g]).forEach((r) => take.add(r));
+  for (const g of ["BUY", "WATCH"] as Group[]) by(g).slice(0, QUOTA[g]).forEach((r) => take.add(r));
   for (const r of rows) { if (take.size >= PAGE) break; take.add(r); }
   return rows.filter((r) => take.has(r)); // keep the group order
 }
 
 /** hrefBase: stock page prefix (US stocks use "/us/"); moreHref: link to the full screener, null to hide it. */
-export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", moreHref = "/bo-loc" }: { rows: ZoneRow[]; scanning: boolean; hrefBase?: string; moreHref?: string | null }) {
+/** highlightLabel: name of the index whose stocks are tagged and filterable ("VN30"); omit for none. */
+export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", moreHref = "/bo-loc", highlightLabel }: {
+  rows: ZoneRow[]; scanning: boolean; hrefBase?: string; moreHref?: string | null; highlightLabel?: string;
+}) {
   const [f, setF] = useState<(typeof FILTERS)[number]["k"]>("ALL");
-  const counts: Record<string, number> = { ALL: rows.length, NEW: 0, BUY: 0, WATCH: 0, TOP: 0 };
-  for (const r of rows) { counts[groupOf(r.zone)]++; if (isNew(r)) counts.NEW++; }
-  const view = rows.filter((r) => f === "ALL" || (f === "NEW" ? isNew(r) : groupOf(r.zone) === f));
+  const counts: Record<string, number> = { ALL: rows.length, HL: 0, NEW: 0, BUY: 0, WATCH: 0 };
+  for (const r of rows) { counts[groupOf(r.zone)]++; if (isNew(r)) counts.NEW++; if (r.highlight) counts.HL++; }
+  const filters = FILTERS.filter((x) => x.k !== "HL" || highlightLabel).map((x) => (x.k === "HL" ? { ...x, label: `${highlightLabel} · cân nhắc mua` } : x));
+  const view = rows.filter((r) => f === "ALL" || (f === "NEW" ? isNew(r) : f === "HL" ? r.highlight : groupOf(r.zone) === f));
   const shown = f === "ALL" ? mixTop(rows) : view.slice(0, PAGE);
 
   return (
     <div className="space-y-3">
       <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Lọc vùng">
-        {FILTERS.map((x) => (
+        {filters.map((x) => (
           <button key={x.k} onClick={() => setF(x.k)} aria-pressed={f === x.k}
             className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 text-xs ${f === x.k ? "border-accent/40 bg-accent/15 text-accent" : "border-line text-mute hover:text-ink"}`}>
             {x.label} <span className="opacity-60">{counts[x.k]}</span>
@@ -70,7 +76,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
         ))}
       </div>
       {view.length === 0 ? (
-        <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Hôm nay chưa có mã nào ở vùng này."}</p>
+        <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : "Hôm nay chưa có mã nào đủ điều kiện."}</p>
       ) : (
         <>
         {/* phones: one compact card per stock instead of a wide table */}
@@ -79,7 +85,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
             <li key={r.code}>
               <Link href={`${hrefBase}${r.code}`} className="block py-2 active:bg-panel-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="font-semibold">{r.code}</span>
+                  <span className="font-semibold">{r.code}</span>{r.highlight && <HlTag label={highlightLabel} />}
                   <span className="min-w-0 flex-1 truncate text-xs text-mute">{r.company}</span>
                   <span className="num text-sm">{nf(r.close)}</span>
                   <span className={`num w-12 text-right text-xs ${tone(r.changePct)}`}>{pf(r.changePct, 1, true)}</span>
@@ -110,7 +116,7 @@ export default function ZoneTable({ rows, scanning, hrefBase = "/co-phieu/", mor
             <tbody>
               {shown.map((r) => (
                 <tr key={r.code} className="group border-b border-line/50 last:border-0">
-                  <td className="py-1.5"><Link href={`${hrefBase}${r.code}`} className="font-semibold group-hover:text-accent">{r.code}</Link></td>
+                  <td className="whitespace-nowrap py-1.5"><Link href={`${hrefBase}${r.code}`} className="font-semibold group-hover:text-accent">{r.code}</Link>{r.highlight && <HlTag label={highlightLabel} />}</td>
                   <td className="max-w-56 truncate pr-2 text-mute" title={r.company}>
                     <Link href={`${hrefBase}${r.code}`} className="group-hover:text-ink">{r.company}</Link>
                   </td>

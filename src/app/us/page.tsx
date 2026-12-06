@@ -61,9 +61,9 @@ export default async function UsHome() {
 
       <Panel title="Vùng tiềm năng hằng ngày · S&P 500" right={<Link href="/us/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
-          Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, <b className="text-up/70">gần đáy nhưng chưa xác nhận</b> hoặc <b className="text-down">gần vùng đỉnh</b>,
+          Cổ phiếu S&amp;P 500 thanh khoản ≥ {usd(MIN_LIQ, 0)}/phiên đáng <b className="text-up">cân nhắc mua</b>: đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b> hoặc <b className="text-up/70">gần đáy, chờ xác nhận</b>,
           cập nhật mỗi ngày sau khi phiên Mỹ đóng cửa (khoảng 4–5 giờ sáng giờ Việt Nam). Cùng bộ luật với thị trường VN, giá tính bằng USD.
-          Vùng đỉnh nên hiểu là &quot;không mua đuổi&quot;, không phải chắc chắn sẽ giảm. Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
+          Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>
         <ZoneTable rows={zoneRows} scanning={st.running} hrefBase="/us/" moreHref="/us/bo-loc" />
       </Panel>
