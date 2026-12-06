@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }) {
   const { ticker } = await params;
-  return { title: `${ticker.toUpperCase()} (US) — VN Stock Lens` };
+  return { title: `${ticker.toUpperCase()} (US) — Chungkhoan247` };
 }
 
 const $ = (x: number | null | undefined, d = 2) =>

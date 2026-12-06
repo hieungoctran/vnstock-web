@@ -65,7 +65,7 @@ export function VideoCard({ v, channel, calls, premium, zones, highlight }: {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="text-left text-[11px] text-mute">
-                  <tr className="border-b border-line"><th className="py-1 font-normal">Mã</th><th className="font-normal">Khuyến nghị</th><th className="font-normal">Lý do (theo video)</th><th className="font-normal" title="Vùng giá theo chấm điểm của VN Stock Lens">Vùng giá (web)</th><th className="font-normal">Kết quả</th></tr>
+                  <tr className="border-b border-line"><th className="py-1 font-normal">Mã</th><th className="font-normal">Khuyến nghị</th><th className="font-normal">Lý do (theo video)</th><th className="font-normal" title="Vùng giá theo chấm điểm của Chungkhoan247">Vùng giá (web)</th><th className="font-normal">Kết quả</th></tr>
                 </thead>
                 <tbody>
                   {stocks.map((c) => (

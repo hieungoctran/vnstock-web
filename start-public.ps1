@@ -1,4 +1,4 @@
-# Start VN Stock Lens (production build) and share it through a Cloudflare Quick Tunnel.
+# Start Chungkhoan247 (production build) and share it through a Cloudflare Quick Tunnel.
 # Usage:  powershell -ExecutionPolicy Bypass -File E:\bot\bot_2\vnstock-web\start-public.ps1 [-Build]
 # The public https://*.trycloudflare.com link is printed below. Press Ctrl+C to stop both.
 param([switch]$Build)

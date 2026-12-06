@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ ma: string }> }) {
   const { ma } = await params;
-  return { title: `${ma.toUpperCase()} — VN Stock Lens` };
+  return { title: `${ma.toUpperCase()} — Chungkhoan247` };
 }
 
 export default async function StockPage({ params }: { params: Promise<{ ma: string }> }) {

@@ -58,7 +58,7 @@ const HELP = [
   "Sau mỗi phiên, bot nhắn khi một mã bạn theo dõi đổi vùng giá (đáy / đỉnh) hoặc đổi tín hiệu ngắn hạn, dài hạn.",
 ].join("\n");
 
-const NOT_LINKED = `Bot chưa được kết nối với tài khoản nào. Đăng nhập bằng Google tại <a href="${SITE_URL}/theo-doi">VN Stock Lens</a>, rồi bấm <b>Kết nối Telegram</b> ở trang Theo dõi.`;
+const NOT_LINKED = `Bot chưa được kết nối với tài khoản nào. Đăng nhập bằng Google tại <a href="${SITE_URL}/theo-doi">Chungkhoan247</a>, rồi bấm <b>Kết nối Telegram</b> ở trang Theo dõi.`;
 
 function statusLine(code: string, s: ScoreRow | undefined) {
   if (!s) return `<b>${code}</b> — chưa có dữ liệu`;

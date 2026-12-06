@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import AccountButton from "@/components/AccountButton";
 import Credits from "@/components/Credits";
+import Logo from "@/components/Logo";
 import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
@@ -13,7 +14,7 @@ import "./globals.css";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-GLDJS6PE83";
 
 export const metadata: Metadata = {
-  title: "VN Stock Lens — Tổng hợp & nhận định cổ phiếu Việt Nam",
+  title: "Chungkhoan247 — Tổng hợp & nhận định cổ phiếu Việt Nam",
   description: "Thông tin từng mã cổ phiếu HOSE/HNX/UPCoM và nhận định BUY/SELL ngắn hạn, dài hạn theo luật.",
 };
 
@@ -25,8 +26,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="z-30 border-b border-line bg-bg/90 backdrop-blur sm:sticky sm:top-0">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5 sm:py-3">
             <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="grid h-7 w-7 place-items-center rounded-md bg-accent/15 text-accent">◆</span>
-              VN Stock Lens
+              <Logo />
+              Chungkhoan247
             </Link>
             <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
             <NavLinks />

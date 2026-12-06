@@ -9,7 +9,7 @@ import { dmy, nf, pf } from "@/lib/format";
 import { getChartBars } from "@/lib/providers";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Phái sinh — VN Stock Lens" };
+export const metadata: Metadata = { title: "Phái sinh — Chungkhoan247" };
 
 const EMPTY = (index: "VN30" | "VN100"): FuturesBoard => ({ index, indexQuote: null, multiplier: 100_000, contracts: [] });
 

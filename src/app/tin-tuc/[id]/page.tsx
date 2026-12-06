@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const n = await getNewsDetail(id);
-  return { title: n ? `${n.title} — VN Stock Lens` : "Tin tức — VN Stock Lens" };
+  return { title: n ? `${n.title} — Chungkhoan247` : "Tin tức — Chungkhoan247" };
 }
 
 const fullTime = (iso: string) =>

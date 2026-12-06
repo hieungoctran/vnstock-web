@@ -15,7 +15,7 @@ import { botEnabled, botUsername } from "@/lib/telegram";
 import { isPremium, listWatch, recentEvents, watchLimit } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Theo dõi — VN Stock Lens" };
+export const metadata = { title: "Theo dõi — Chungkhoan247" };
 
 export default async function WatchPage() {
   const u = await currentUser();

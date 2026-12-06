@@ -10,7 +10,7 @@ import {
 import { isPremium } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Lịch sự kiện Vàng · BTC · Dầu — VN Stock Lens" };
+export const metadata: Metadata = { title: "Lịch sự kiện Vàng · BTC · Dầu — Chungkhoan247" };
 
 const ASSETS: Asset[] = ["XAU", "BTC", "OIL"];
 const NAME: Record<Asset, string> = { XAU: "Vàng", BTC: "Bitcoin", OIL: "Dầu" };

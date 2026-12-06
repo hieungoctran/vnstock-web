@@ -11,7 +11,7 @@ import { callsFor, channelRecords, listChannels, listVideos, parseSummary } from
 import type { Action } from "@/lib/youtube/summarize";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Nhận định YouTuber chứng khoán — VN Stock Lens" };
+export const metadata: Metadata = { title: "Nhận định YouTuber chứng khoán — Chungkhoan247" };
 
 export default async function YoutuberPage({ searchParams }: { searchParams: Promise<{ kenh?: string; ma?: string }> }) {
   const { kenh, ma } = await searchParams;
@@ -47,7 +47,7 @@ export default async function YoutuberPage({ searchParams }: { searchParams: Pro
           <h1 className="text-2xl font-bold">Nhận định YouTuber chứng khoán</h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-mute">
             Video và livestream mới của các kênh phân tích chứng khoán Việt Nam được AI xem và tóm tắt: nhận định thị trường, mã được khuyên mua/bán kèm lý do và mốc thời gian.
-            Đây là ý kiến của người làm video, không phải khuyến nghị của VN Stock Lens; AI có thể nghe nhầm, hãy bấm mốc thời gian để nghe lại đoạn gốc.
+            Đây là ý kiến của người làm video, không phải khuyến nghị của Chungkhoan247; AI có thể nghe nhầm, hãy bấm mốc thời gian để nghe lại đoạn gốc.
           </p>
         </div>
         {isAdmin(user) && <Link href="/quan-tri/kenh-youtube" className="text-xs text-accent hover:underline">Quản trị kênh →</Link>}

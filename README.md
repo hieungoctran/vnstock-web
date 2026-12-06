@@ -1,4 +1,4 @@
-# VN Stock Lens
+# Chungkhoan247
 
 Website chạy local, tổng hợp thông tin từng mã cổ phiếu HOSE/HNX/UPCoM và đưa ra nhận định BUY / THEO DÕI / SELL cho ngắn hạn và dài hạn bằng chấm điểm theo luật.
 

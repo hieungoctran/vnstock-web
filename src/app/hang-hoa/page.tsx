@@ -4,7 +4,7 @@ import { getAnalysis, getDesk } from "@/lib/commodities";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Vàng · Bitcoin · Dầu — VN Stock Lens",
+  title: "Vàng · Bitcoin · Dầu — Chungkhoan247",
   description: "Tin tức và phân tích hằng ngày cho vàng, bitcoin, dầu thô: chờ nhịp hồi để canh SELL.",
 };
 

@@ -3,7 +3,7 @@ import { Panel } from "@/components/ui";
 import { getMarketNews } from "@/lib/news";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Tin tức chứng khoán — VN Stock Lens" };
+export const metadata = { title: "Tin tức chứng khoán — Chungkhoan247" };
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;

@@ -6,7 +6,7 @@ import type { Mailer } from "./mail";
 import { ZONE_LABEL, type Zone } from "./scoring/zone";
 import { markSent, setChannel, unsentEvents, watchersOf, type SignalEvent } from "./users";
 
-export const SITE_URL = (process.env.PUBLIC_URL ?? "https://vnstocklens.up.railway.app").replace(/\/$/, "");
+export const SITE_URL = (process.env.PUBLIC_URL ?? "https://chungkhoan247.com").replace(/\/$/, "");
 
 export const SIGNAL_VI: Record<string, string> = { BUY: "Mua", SELL: "Bán", HOLD: "Theo dõi" };
 export const KIND_VI: Record<SignalEvent["kind"], string> = { zone: "Vùng giá", short: "Ngắn hạn", long: "Dài hạn" };
@@ -48,7 +48,7 @@ export function alertEmail(events: SignalEvent[]): { subject: string; html: stri
   const by = grouped(events);
   const codes = [...by.keys()];
   const day = sessionDay(events);
-  const subject = `[VN Stock Lens] ${codes.slice(0, 4).map(keyCode).join(", ")}${codes.length > 4 ? ` +${codes.length - 4}` : ""}: thay đổi tín hiệu phiên ${day}`;
+  const subject = `[Chungkhoan247] ${codes.slice(0, 4).map(keyCode).join(", ")}${codes.length > 4 ? ` +${codes.length - 4}` : ""}: thay đổi tín hiệu phiên ${day}`;
   const color = (e: SignalEvent, v: string | null) =>
     v === "BUY" || v === "BUY_ZONE" || v === "NEAR_BOTTOM" ? "#16a34a" : v === "SELL" || v === "SELL_ZONE" || v === "NEAR_TOP" ? "#dc2626" : "#334155";
   const blocks = [...by].map(([code, evs]) => {

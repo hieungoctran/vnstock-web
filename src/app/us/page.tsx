@@ -13,7 +13,7 @@ import { getUsMarketNews } from "@/lib/us/news";
 import { listEarnings, nyDate, reportTime } from "@/lib/us/earnings";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Thị trường US (S&P 500) — VN Stock Lens" };
+export const metadata = { title: "Thị trường US (S&P 500) — Chungkhoan247" };
 
 const MIN_LIQ = 20e6; // $20M/phiên
 const vnTime = (t: number) => new Date(t).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
