@@ -9,7 +9,7 @@ import type { BacktestStats, ScoreResult } from "@/lib/types";
 
 export function ZoneCard({ z }: { z: ZoneResult }) {
   return (
-    <GaugeCard title="Vùng giá · đáy / đỉnh" badge={<ZoneBadge zone={z.zone} size="sm" />} note={z.zone === "RISKY_BOTTOM" && z.reputation?.ok ? "giảm sâu, cty lớn có lãi đều: có thể gom dần" : ZONE_NOTE[z.zone]}>
+    <GaugeCard title="Vùng giá · đáy / đỉnh" badge={<ZoneBadge zone={z.zone} size="sm" />} note={z.zone === "BUY_ZONE" && !z.confirmed && z.reputation?.ok ? "cty uy tín ở vùng giá thấp: gom dần" : ZONE_NOTE[z.zone]}>
       <Gauge value={z.extremity} segments={ZONE_SEGMENTS} label="Vùng giá" minLabel="Đáy" maxLabel="Đỉnh" />
     </GaugeCard>
   );
@@ -178,7 +178,7 @@ export function ZonePanel({ z, us = false }: { z: ZoneResult; us?: boolean }) {
             <div className="mt-1 flex justify-between text-[10px] text-mute"><span>−100 · đáy</span><span>trung tính</span><span>đỉnh · +100</span></div>
           </div>
           <CriteriaTable neutral r={{ score: z.extremity, signal: "HOLD", criteria: z.criteria, coverage: 1 }} />
-          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy (công ty uy tín: ≤ −40), ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot; (xếp &quot;Giảm sâu&quot;), trừ công ty uy tín (doanh nghiệp lớn, có lãi liên tục 8 quý, niêm yết ≥ 3 năm): với các công ty này, giảm sâu được coi là vùng đáy bình thường.</p>
+          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy (công ty uy tín: ≤ −40), ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot; (xếp &quot;Giảm sâu&quot;), trừ công ty uy tín (doanh nghiệp lớn, có lãi liên tục 8 quý, niêm yết ≥ 3 năm): với các công ty này, điểm ≤ −40 đã là Vùng mua, không cần chờ tín hiệu bật lên.</p>
         </div>
         {!us && <div>
           <h4 className="mb-2 text-sm font-semibold">Kiểm chứng trên toàn thị trường</h4>

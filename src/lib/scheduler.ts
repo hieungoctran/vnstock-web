@@ -73,8 +73,8 @@ async function tick() {
       const st = await runScan("ALL", (s) => console.log("[scan]", s), { skipUpdatedSince: cutoff });
       console.log(`[scheduler] scan done: ${st.done - st.failed}/${st.total} ok, ${st.failed} failed, ${Math.round((Date.now() - t) / 60000)} min`);
     }
-    // reputable companies are no longer "Giảm sâu" (their deep drops are normal bottoms): rescore rows from before that
-    const stale = listScores().filter((r) => r.zone === "RISKY_BOTTOM" && r.reputable);
+    // reputable companies near their bottom are a buy zone now (no "Giảm sâu", no waiting): rescore rows from before that
+    const stale = listScores().filter((r) => (r.zone === "RISKY_BOTTOM" || r.zone === "NEAR_BOTTOM") && r.reputable);
     for (const r of stale) {
       const b = await getStockBundle(r.code).catch(() => null);
       const a = b && analyze(b);
