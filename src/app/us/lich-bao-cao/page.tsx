@@ -9,7 +9,7 @@ import { earningsRecord, listEarnings, nyDate, RANGE_K, reportTime, type Earning
 import { isPremium } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Lịch báo cáo KQKD Mỹ (S&P 500) — Chungkhoan247" };
+export const metadata: Metadata = { title: "Lịch báo cáo KQKD Mỹ (S&P 500)" };
 
 const TIMING: Record<EarningsRow["timing"], string> = { bmo: "Trước giờ mở cửa", amc: "Sau giờ đóng cửa", unknown: "Chưa rõ giờ" };
 const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];

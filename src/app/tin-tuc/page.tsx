@@ -1,9 +1,10 @@
+import type { Metadata } from "next";
 import NewsFeed from "@/components/NewsFeed";
 import { Panel } from "@/components/ui";
 import { getMarketNews } from "@/lib/news";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Tin tức chứng khoán — Chungkhoan247" };
+export const metadata: Metadata = { title: "Tin tức chứng khoán", alternates: { canonical: "/tin-tuc" }, description: "Tin tức chứng khoán Việt Nam mới nhất trong ngày: thị trường, doanh nghiệp, vĩ mô, tổng hợp từ CafeF, Vietstock, VnEconomy, VNDirect, kèm mã cổ phiếu liên quan." };
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;

@@ -13,16 +13,27 @@ import { Panel, Stat, tone } from "@/components/ui";
 import { analyze, type Analysis } from "@/lib/analyze";
 import { dmy, nf, pf, usd } from "@/lib/format";
 import { atr, bollinger, macd, rsi, sma } from "@/lib/indicators";
-import { getUsBundle, persistUsScore } from "@/lib/us";
+import { getUsBundle, getUsScore, getUsStock, persistUsScore } from "@/lib/us";
+import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { OG_IMAGE, stockDescription, stockJsonLd } from "@/lib/seo";
 import { getUsTickerNews } from "@/lib/us/news";
 import { nextEarnings } from "@/lib/us/earnings";
 import type { StockBundle } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }) {
-  const { ticker } = await params;
-  return { title: `${ticker.toUpperCase()} (US) — Chungkhoan247` };
+export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }): Promise<Metadata> {
+  const code = decodeURIComponent((await params).ticker).toUpperCase();
+  const s = getUsStock(code);
+  if (!s) return { title: `${code} (US)`, robots: { index: false } };
+  const description = stockDescription(code, s.name, getUsScore(code), true);
+  return {
+    title: `${code} (${s.name}): giá cổ phiếu Mỹ, nhận định hôm nay`,
+    description,
+    alternates: { canonical: `/us/${code}` },
+    openGraph: { title: `Cổ phiếu ${code} - ${s.name}`, description, url: `/us/${code}`, images: [OG_IMAGE] },
+  };
 }
 
 const $ = (x: number | null | undefined, d = 2) =>
@@ -45,6 +56,7 @@ export default async function UsStockPage({ params }: { params: Promise<{ ticker
 
   return (
     <div className="space-y-5">
+      <JsonLd data={stockJsonLd(b.info.code, b.info.companyName, `/us/${b.info.code}`, b.info.floor, ["Thị trường US", "/us"])} />
       <Header b={b} a={a} watch={watch} />
       {nextReport && (
         <Link href={`/us/lich-bao-cao?ma=${b.info.code}`} className="flex flex-wrap items-center gap-x-2 rounded-xl border border-accent/30 bg-accent/5 px-4 py-2 text-sm hover:bg-accent/10">

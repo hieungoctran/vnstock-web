@@ -5,7 +5,7 @@ import { googleEnabled, safeNext } from "@/lib/google";
 import { FREE_WATCHLIST } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Đăng nhập — Chungkhoan247" };
+export const metadata = { title: "Đăng nhập" };
 
 const ERRORS: Record<string, string> = {
   config: "Đăng nhập bằng Google chưa được cấu hình trên máy chủ.",

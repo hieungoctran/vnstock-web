@@ -10,7 +10,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const n = await getNewsDetail(id);
-  return { title: n ? `${n.title} — Chungkhoan247` : "Tin tức — Chungkhoan247" };
+  if (!n) return { title: "Tin tức", robots: { index: false } };
+  return {
+    title: n.title, description: n.summary.slice(0, 160),
+    alternates: { canonical: `/tin-tuc/${id}` },
+    openGraph: { type: "article", title: n.title, description: n.summary.slice(0, 160), publishedTime: n.publishedAt, images: n.image ? [n.image] : undefined },
+  };
 }
 
 const fullTime = (iso: string) =>

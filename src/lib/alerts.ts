@@ -6,7 +6,8 @@ import type { Mailer } from "./mail";
 import { ZONE_LABEL, type Zone } from "./scoring/zone";
 import { markSent, setChannel, unsentEvents, watchersOf, type SignalEvent } from "./users";
 
-export const SITE_URL = (process.env.PUBLIC_URL ?? "https://chungkhoan247.com").replace(/\/$/, "");
+import { SITE_URL } from "./site";
+export { SITE_URL };
 
 export const SIGNAL_VI: Record<string, string> = { BUY: "Mua", SELL: "Bán", HOLD: "Theo dõi" };
 export const KIND_VI: Record<SignalEvent["kind"], string> = { zone: "Vùng giá", short: "Ngắn hạn", long: "Dài hạn" };

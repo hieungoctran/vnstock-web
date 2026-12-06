@@ -9,7 +9,7 @@ import { dmy, nf, pf } from "@/lib/format";
 import { getChartBars } from "@/lib/providers";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Phái sinh — Chungkhoan247" };
+export const metadata: Metadata = { title: "Phái sinh", alternates: { canonical: "/phai-sinh" }, description: "Hợp đồng tương lai VN30 (VN30F): giá, chênh lệch cơ sở, khối lượng, ngày đáo hạn và nhận định phái sinh hằng ngày." };
 
 const EMPTY = (index: "VN30" | "VN100"): FuturesBoard => ({ index, indexQuote: null, multiplier: 100_000, contracts: [] });
 

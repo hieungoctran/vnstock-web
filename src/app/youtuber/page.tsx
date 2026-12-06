@@ -11,7 +11,7 @@ import { callsFor, channelRecords, listChannels, listVideos, parseSummary } from
 import type { Action } from "@/lib/youtube/summarize";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Nhận định YouTuber chứng khoán — Chungkhoan247" };
+export const metadata: Metadata = { title: "Nhận định YouTuber chứng khoán", alternates: { canonical: "/youtuber" }, description: "Tóm tắt nhận định cổ phiếu nên mua, nên bán từ video và livestream của các YouTuber chứng khoán Việt Nam, kèm tỷ lệ nhận định đúng của từng kênh." };
 
 export default async function YoutuberPage({ searchParams }: { searchParams: Promise<{ kenh?: string; ma?: string }> }) {
   const { kenh, ma } = await searchParams;

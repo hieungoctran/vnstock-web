@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import NewsFeed from "@/components/NewsFeed";
@@ -16,6 +17,8 @@ import { getMarketNews } from "@/lib/news";
 import { scanStatus } from "@/lib/scan";
 import { shortCompany } from "@/lib/search";
 import { getBars, getStockList } from "@/lib/providers";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic";
 

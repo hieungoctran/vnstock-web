@@ -9,22 +9,37 @@ import { currentUser } from "@/lib/auth";
 import { isPremium, listWatch } from "@/lib/users";
 import { VideoCard } from "@/components/YtVideos";
 import { callsFor, listChannels, listVideos } from "@/lib/youtube";
-import { listScores } from "@/lib/cache";
+import { getScore, listScores } from "@/lib/cache";
+import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { OG_IMAGE, stockDescription, stockJsonLd } from "@/lib/seo";
+import { shortCompany } from "@/lib/search";
 import { Gauge, Panel, SCORE_SEGMENTS, SignalBadge, Stat, tone, ZONE_SEGMENTS, ZoneBadge } from "@/components/ui";
 import { analyze, type Analysis } from "@/lib/analyze";
 import { dmy, nf, pf, ty } from "@/lib/format";
 import { atr, bollinger, macd, rsi, sma } from "@/lib/indicators";
 import { median } from "@/lib/indicators";
-import { getStockBundle } from "@/lib/providers";
+import { getStockBundle, getStockInfo } from "@/lib/providers";
 import { FIN_ITEMS } from "@/lib/providers/vndirect";
 import { persistScore } from "@/lib/scan";
 import type { BacktestStats, FlowDay, ScoreResult, StockBundle } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ ma: string }> }) {
-  const { ma } = await params;
-  return { title: `${ma.toUpperCase()} — Chungkhoan247` };
+export async function generateMetadata({ params }: { params: Promise<{ ma: string }> }): Promise<Metadata> {
+  const code = (await params).ma.toUpperCase();
+  const info = await getStockInfo(code).catch(() => undefined);
+  if (!info) return { title: code, robots: { index: false } };
+  // "FPT - FPT" reads badly: fall back to the full company name when the short one is the ticker
+  const short = shortCompany(info.companyName || info.shortName);
+  const name = short.toUpperCase() === code && info.companyName ? info.companyName : short;
+  const description = stockDescription(code, name, getScore(code));
+  return {
+    title: `${code} - ${name}: giá cổ phiếu, nhận định mua bán hôm nay`,
+    description,
+    alternates: { canonical: `/co-phieu/${code}` },
+    openGraph: { title: `Cổ phiếu ${code} - ${name}`, description, url: `/co-phieu/${code}`, images: [OG_IMAGE] },
+  };
 }
 
 export default async function StockPage({ params }: { params: Promise<{ ma: string }> }) {
@@ -44,6 +59,7 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
 
   return (
     <div className="space-y-5">
+      <JsonLd data={stockJsonLd(b.info.code, shortCompany(b.info.companyName || b.info.shortName), `/co-phieu/${b.info.code}`, b.info.floor, ["Thị trường VN", "/"])} />
       <Header b={b} a={a} watch={watch} />
       {!a ? (
         <Panel><p className="text-mute">Chưa đủ dữ liệu giá (cần ít nhất 60 phiên) để phân tích mã này.</p></Panel>

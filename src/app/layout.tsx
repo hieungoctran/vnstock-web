@@ -8,14 +8,23 @@ import Credits from "@/components/Credits";
 import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 /** Google Analytics 4 (measurement IDs are public). Only in production builds, so local testing does not count as visits. */
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-GLDJS6PE83";
 
+const DESCRIPTION = "Giá, biểu đồ, chỉ số và nhận định mua/bán từng mã cổ phiếu HOSE, HNX, UPCoM; bảng bắt đáy cổ phiếu uy tín, tin tức chứng khoán và nhận định YouTuber cập nhật mỗi ngày.";
+
 export const metadata: Metadata = {
-  title: "Chungkhoan247 — Tổng hợp & nhận định cổ phiếu Việt Nam",
-  description: "Thông tin từng mã cổ phiếu HOSE/HNX/UPCoM và nhận định BUY/SELL ngắn hạn, dài hạn theo luật.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME} — Nhận định & bắt đáy cổ phiếu Việt Nam mỗi ngày`, template: `%s — ${SITE_NAME}` },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ["chứng khoán", "cổ phiếu", "nhận định cổ phiếu", "bắt đáy cổ phiếu", "cổ phiếu nên mua", "VN-Index", "phân tích kỹ thuật", "HOSE", "HNX", "UPCoM"],
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "vi_VN", title: SITE_NAME, description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

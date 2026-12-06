@@ -11,7 +11,7 @@ import { geminiEnabled, geminiModel } from "@/lib/youtube/gemini";
 import { claudeEnabled, CLAUDE_MODEL } from "@/lib/youtube/summarize";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Quản trị · Kênh YouTube — Chungkhoan247", robots: { index: false } };
+export const metadata: Metadata = { title: "Quản trị · Kênh YouTube", robots: { index: false } };
 
 const STATUS: Record<VideoStatus, string> = {
   new: "Chờ xử lý", waiting_live: "Đang live, chờ kết thúc", skipped: "Bỏ qua", summarized: "Đã tóm tắt",

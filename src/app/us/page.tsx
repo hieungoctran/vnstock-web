@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 // Thị trường US: same layout as the Vietnamese home page, for the S&P 500.
 import Link from "next/link";
 import SeriesChart from "@/components/SeriesChart";
@@ -13,7 +14,7 @@ import { getUsMarketNews } from "@/lib/us/news";
 import { listEarnings, nyDate, reportTime } from "@/lib/us/earnings";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Thị trường US (S&P 500) — Chungkhoan247" };
+export const metadata: Metadata = { title: "Thị trường US (S&P 500)", alternates: { canonical: "/us" }, description: "Thị trường chứng khoán Mỹ (S&P 500): chỉ số, cổ phiếu ở vùng mua, tín hiệu ngắn hạn và dài hạn cho nhà đầu tư Việt Nam." };
 
 const MIN_LIQ = 20e6; // $20M/phiên
 const vnTime = (t: number) => new Date(t).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
