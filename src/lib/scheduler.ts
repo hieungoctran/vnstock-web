@@ -49,7 +49,7 @@ async function tick() {
     earningsTick((m) => console.log("[earnings]", m)).catch((e) => console.warn("[scheduler] earnings:", e.message));
     if (!usScanStatus().running) {
       const uc = lastUsCloseCutoff();
-      const uf = listUsScores().filter((r) => r.updated_at >= uc && r.zone_days != null).length;
+      const uf = listUsScores().filter((r) => r.updated_at >= uc && r.zone_days != null && r.reputable != null).length;
       if (uf < US_STOCKS.length * 0.9) {
         console.log(`[scheduler] US: ${uf}/${US_STOCKS.length} scored since ${new Date(uc).toISOString()}, scanning the rest`);
         runUsScan((m) => console.log("[us-scan]", m), { skipUpdatedSince: uc })
@@ -61,8 +61,8 @@ async function tick() {
 
     const total = (await getStockList()).length;
     const cutoff = lastCloseCutoff();
-    // rows without a zone come from an older version: rescan them too
-    const fresh = listScores().filter((r) => r.updated_at >= cutoff && r.zone != null && r.zone_days != null).length;
+    // rows without a zone / streak / reputation come from an older version: rescan them too
+    const fresh = listScores().filter((r) => r.updated_at >= cutoff && r.zone != null && r.zone_days != null && r.reputable != null).length;
     if (total > 0 && fresh < total * 0.9) {
       console.log(`[scheduler] ${fresh}/${total} stocks scored since ${new Date(cutoff).toISOString()}, scanning the rest`);
       const t = Date.now();

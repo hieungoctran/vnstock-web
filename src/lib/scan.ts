@@ -57,7 +57,7 @@ export async function runScan(
     .filter((s) => set === "ALL" || (set === "HOSE" ? s.floor === "HOSE" : s.indexCode === "VN30"))
     .map((s) => s.code);
   const since = opts.skipUpdatedSince;
-  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since && r.zone != null && r.zone_days != null).map((r) => r.code)) : new Set<string>();
+  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since && r.zone != null && r.zone_days != null && r.reputable != null).map((r) => r.code)) : new Set<string>();
   const todo = codes.filter((c) => !fresh.has(c));
   const st: ScanStatus = { running: true, set, total: codes.length, done: codes.length - todo.length, skipped: codes.length - todo.length, failed: 0, startedAt: Date.now() };
   if (fresh.size) log(`resuming: ${fresh.size} already fresh, ${todo.length} to go`);

@@ -167,7 +167,7 @@ export const usScanStatus = (): UsScanStatus => g.__usScan ?? { running: false, 
 export async function runUsScan(log: (s: string) => void = () => {}, opts: { skipUpdatedSince?: number } = {}): Promise<UsScanStatus> {
   if (g.__usScan?.running) return g.__usScan;
   const since = opts.skipUpdatedSince;
-  const fresh = since ? new Set(listUsScores().filter((r) => r.updated_at >= since && r.zone_days != null).map((r) => r.code)) : new Set<string>();
+  const fresh = since ? new Set(listUsScores().filter((r) => r.updated_at >= since && r.zone_days != null && r.reputable != null).map((r) => r.code)) : new Set<string>();
   const todo = US_STOCKS.map((s) => s.code).filter((c) => !fresh.has(c));
   const st: UsScanStatus = { running: true, total: US_STOCKS.length, done: US_STOCKS.length - todo.length, failed: 0, startedAt: Date.now() };
   g.__usScan = st;
