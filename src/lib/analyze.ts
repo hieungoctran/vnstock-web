@@ -30,10 +30,16 @@ export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Anal
   const long = scoreLong(b);
   const zp = prepareZone(b.bars);
   const rep = reputation(b);
-  // reputable companies count as near the bottom earlier (−40 instead of −50)
+  // reputable companies count as near the bottom earlier (−40 instead of −50), and a deep drop in one is a normal
+  // bottom (buy zone once it bounces) even when recent results pulled the long-term score below zero
   const bottom = rep.ok ? REPUTABLE_BOTTOM : ZONE_THRESHOLD;
-  const zone = zoneAt(zp, i, long.coverage >= 0.3 ? long.score : null, 0, bottom);
+  const zone = zoneAt(zp, i, long.coverage >= 0.3 && !rep.ok ? long.score : null, 0, bottom);
   zone.reputation = rep;
+  // a reputable company near its bottom is a chance to accumulate, not a falling knife to avoid
+  if (rep.ok && zone.zone === "NEAR_BOTTOM")
+    zone.advice = "Công ty uy tín đang ở vùng giá thấp: có thể gom dần từng phần (chia 2–3 lần), giữ phần lớn vốn để mua thêm khi giá có tín hiệu bật lên (lúc đó mã chuyển sang Vùng mua).";
+  if (rep.ok && long.score < 0 && (zone.zone === "BUY_ZONE" || zone.zone === "NEAR_BOTTOM"))
+    zone.advice += " Lưu ý: kết quả kinh doanh gần đây kém đi (điểm dài hạn âm), không mua hết một lần và chấp nhận giá có thể giảm thêm.";
   if (zone.zone === "RISKY_BOTTOM" && zone.reputation.ok)
     zone.advice = "Giá giảm sâu, kết quả kinh doanh gần đây kém đi, nhưng đây là doanh nghiệp lớn, có lãi đều: có thể cân nhắc gom dần từng phần, không mua hết một lần và chấp nhận giá còn giảm thêm.";
   return {

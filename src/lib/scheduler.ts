@@ -9,8 +9,9 @@
 // - email / Telegram alerts for watched stocks whose zone or signal changed at the close;
 // - "Nhận định YouTuber": new videos of followed channels summarised (Gemini + Claude), old calls graded.
 import { listScores, purgeExpired } from "./cache";
-import { getStockList } from "./providers";
-import { runScan, scanStatus } from "./scan";
+import { analyze } from "./analyze";
+import { getStockBundle, getStockList } from "./providers";
+import { persistScore, runScan, scanStatus } from "./scan";
 import { dispatchAlerts } from "./alerts";
 import { mailEnabled, sendMail } from "./mail";
 import { botEnabled, telegramSender } from "./telegram";
@@ -72,6 +73,14 @@ async function tick() {
       const st = await runScan("ALL", (s) => console.log("[scan]", s), { skipUpdatedSince: cutoff });
       console.log(`[scheduler] scan done: ${st.done - st.failed}/${st.total} ok, ${st.failed} failed, ${Math.round((Date.now() - t) / 60000)} min`);
     }
+    // reputable companies are no longer "Giảm sâu" (their deep drops are normal bottoms): rescore rows from before that
+    const stale = listScores().filter((r) => r.zone === "RISKY_BOTTOM" && r.reputable);
+    for (const r of stale) {
+      const b = await getStockBundle(r.code).catch(() => null);
+      const a = b && analyze(b);
+      if (b && a) persistScore(b, a);
+    }
+    if (stale.length) console.log(`[scheduler] rescored ${stale.length} reputable deep drops`);
     // alerts go out once the scan is finished, so each user gets one message per session
     if ((mailEnabled() || botEnabled()) && !scanStatus().running && !usScanStatus().running) {
       const n = await dispatchAlerts({ mail: mailEnabled() ? sendMail : undefined, telegram: botEnabled() ? telegramSender() : undefined });
