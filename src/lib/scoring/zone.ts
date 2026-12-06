@@ -31,6 +31,8 @@ export const ZONE_NOTE: Record<Zone, string> = {
 
 /** Extremity at or below this is "near the bottom", at or above the opposite is "near the top". */
 export const ZONE_THRESHOLD = 50;
+/** Bottom threshold for reputable companies (scoring/reputation.ts): a large, steadily profitable business rarely drops as far. */
+export const REPUTABLE_BOTTOM = 40;
 
 export interface ZonePrep {
   bars: Bar[];
@@ -140,8 +142,8 @@ export function extremityAt(p: ZonePrep, i: number): { score: number; criteria: 
  * Consecutive sessions, ending at bar i, that the stock has been on the same side (bottom or top) beyond the zone
  * threshold: 1 = entered today. 0 when bar i is not in a zone. Capped at `max`.
  */
-export function zoneStreak(p: ZonePrep, i: number, max = 250): number {
-  const side = (k: number) => { const s = extremityAt(p, k).score; return s <= -ZONE_THRESHOLD ? -1 : s >= ZONE_THRESHOLD ? 1 : 0; };
+export function zoneStreak(p: ZonePrep, i: number, max = 250, bottom = ZONE_THRESHOLD): number {
+  const side = (k: number) => { const s = extremityAt(p, k).score; return s <= -bottom ? -1 : s >= ZONE_THRESHOLD ? 1 : 0; };
   const s0 = side(i);
   if (!s0) return 0;
   let n = 1;
@@ -193,11 +195,11 @@ const ADVICE: Record<Trend, Partial<Record<Zone, string>>> = {
  * Zone at bar i. `longScore` (fundamental score, optional) screens out deep drops in weak businesses:
  * below `minLongScore` a bottom is reported as RISKY_BOTTOM instead of a buy zone.
  */
-export function zoneAt(p: ZonePrep, i: number, longScore?: number | null, minLongScore = 0): ZoneResult {
+export function zoneAt(p: ZonePrep, i: number, longScore?: number | null, minLongScore = 0, bottom = ZONE_THRESHOLD): ZoneResult {
   const { score, criteria } = extremityAt(p, i);
   const trend = trendAt(p, i);
   let zone: Zone = "NEUTRAL", confirmations: string[] = [];
-  if (score <= -ZONE_THRESHOLD) {
+  if (score <= -bottom) {
     confirmations = confirmationsAt(p, i, 1);
     if (longScore != null && longScore < minLongScore) zone = "RISKY_BOTTOM";
     else zone = confirmations.length ? "BUY_ZONE" : "NEAR_BOTTOM";

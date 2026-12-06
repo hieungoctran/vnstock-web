@@ -178,7 +178,7 @@ export function ZonePanel({ z, us = false }: { z: ZoneResult; us?: boolean }) {
             <div className="mt-1 flex justify-between text-[10px] text-mute"><span>−100 · đáy</span><span>trung tính</span><span>đỉnh · +100</span></div>
           </div>
           <CriteriaTable neutral r={{ score: z.extremity, signal: "HOLD", criteria: z.criteria, coverage: 1 }} />
-          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy, ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot;; nếu là công ty uy tín (doanh nghiệp lớn, có lãi liên tục 8 quý, niêm yết ≥ 3 năm) thì vẫn được gợi ý gom dần.</p>
+          <p className="text-xs text-mute">Điểm âm: giá đang thấp so với lịch sử gần (quá bán); dương: đang cao (quá mua). ≤ −50 là vùng đáy (công ty uy tín: ≤ −40), ≥ +50 là vùng đỉnh. &quot;Đã xác nhận&quot; khi 3 phiên gần nhất có tín hiệu đảo chiều (RSI vượt lại 30/70, 2 phiên liên tiếp cùng chiều qua MA5, hoặc phiên khối lượng lớn). Mã có điểm dài hạn âm sẽ không được gắn &quot;Vùng mua&quot;; nếu là công ty uy tín (doanh nghiệp lớn, có lãi liên tục 8 quý, niêm yết ≥ 3 năm) thì vẫn được gợi ý gom dần.</p>
         </div>
         {!us && <div>
           <h4 className="mb-2 text-sm font-semibold">Kiểm chứng trên toàn thị trường</h4>

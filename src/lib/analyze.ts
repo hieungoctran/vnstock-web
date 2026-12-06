@@ -2,7 +2,7 @@ import { backtestShort } from "./backtest";
 import { scoreLong } from "./scoring/long";
 import { prepareShort, scoreShortAt, tradePlan } from "./scoring/short";
 import { reputation } from "./scoring/reputation";
-import { prepareZone, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
+import { prepareZone, REPUTABLE_BOTTOM, ZONE_THRESHOLD, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
 import type { BacktestStats, ScoreResult, StockBundle, TradePlan } from "./types";
 
 export interface Analysis {
@@ -29,15 +29,18 @@ export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Anal
   if (opts.backtest) for (let k = Math.max(60, i - 250); k <= i; k++) shortHistory.push({ time: b.bars[k].time, score: scoreShortAt(p, k).score });
   const long = scoreLong(b);
   const zp = prepareZone(b.bars);
-  const zone = zoneAt(zp, i, long.coverage >= 0.3 ? long.score : null);
-  zone.reputation = reputation(b);
+  const rep = reputation(b);
+  // reputable companies count as near the bottom earlier (−40 instead of −50)
+  const bottom = rep.ok ? REPUTABLE_BOTTOM : ZONE_THRESHOLD;
+  const zone = zoneAt(zp, i, long.coverage >= 0.3 ? long.score : null, 0, bottom);
+  zone.reputation = rep;
   if (zone.zone === "RISKY_BOTTOM" && zone.reputation.ok)
     zone.advice = "Giá giảm sâu, kết quả kinh doanh gần đây kém đi, nhưng đây là doanh nghiệp lớn, có lãi đều: có thể cân nhắc gom dần từng phần, không mua hết một lần và chấp nhận giá còn giảm thêm.";
   return {
     short,
     long,
     zone,
-    zoneDays: zone.zone === "NEUTRAL" ? 0 : zoneStreak(zp, i),
+    zoneDays: zone.zone === "NEUTRAL" ? 0 : zoneStreak(zp, i, 250, bottom),
     plan: tradePlan(p, i),
     backtest: opts.backtest ? [backtestShort(p, 10), backtestShort(p, 20)] : [],
     close: p.close[i],

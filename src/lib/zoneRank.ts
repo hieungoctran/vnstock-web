@@ -17,7 +17,7 @@ export const BUY_LONG_MIN = 40;
  * ("uy tín", scoring/reputation.ts). Deep drops in other companies are left out entirely.
  */
 export const isBuyCandidate = (zone: string | null | undefined, longScore: number, reputable?: boolean | number | null) =>
-  zone === "BUY_ZONE" || (zone === "NEAR_BOTTOM" && longScore >= BUY_LONG_MIN) || (zone === "RISKY_BOTTOM" && !!reputable);
+  zone === "BUY_ZONE" || (zone === "NEAR_BOTTOM" && (longScore >= BUY_LONG_MIN || !!reputable)) || (zone === "RISKY_BOTTOM" && !!reputable);
 
 /**
  * Buy candidates only: confirmed bottoms (buy zone), near-bottom stocks with solid fundamentals, deep drops in
@@ -35,6 +35,6 @@ export function rankZoneRows(rows: ScoreRow[], priority: (r: ScoreRow) => boolea
     ...rows.filter((s) => s.zone === "BUY_ZONE").sort(order),
     // buy gradually: near the bottom with solid fundamentals, or a deep drop in a reputable company
     ...rows.filter((s) => s.zone !== "BUY_ZONE" && isBuyCandidate(s.zone, s.long_score, s.reputable)).sort(order),
-    ...near.filter((s) => !isBuyCandidate(s.zone, s.long_score)).sort(order),
+    ...near.filter((s) => !isBuyCandidate(s.zone, s.long_score, s.reputable)).sort(order),
   ];
 }

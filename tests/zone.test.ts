@@ -102,3 +102,23 @@ describe("reputation", () => {
     expect(reputation({ ...base, info: { ...base.info, listedDate: "2025-06-01" } }, now).ok).toBe(false);
   });
 });
+
+describe("reputable bottom threshold", () => {
+  it("a −40..−50 drop is a bottom only with the reputable threshold", async () => {
+    const { prepareZone, zoneAt, zoneStreak } = await import("../src/lib/scoring/zone");
+    const t0 = Date.parse("2025-01-01") / 1000;
+    const closes = Array.from({ length: 300 }, (_, i) => 100 + 10 * Math.sin(i / 15) - (i > 260 ? (i - 260) * 0.35 : 0));
+    const bars = closes.map((c, i) => ({ time: t0 + i * 86400, open: c, high: c * 1.01, low: c * 0.99, close: c, volume: 1e6 }));
+    const p = prepareZone(bars);
+    for (let i = 200; i < 300; i++) {
+      const s = zoneAt(p, i).extremity;
+      if (s <= -40 && s > -50) {
+        expect(zoneAt(p, i).zone).toBe("NEUTRAL");
+        expect(["NEAR_BOTTOM", "BUY_ZONE"]).toContain(zoneAt(p, i, 30, 0, 40).zone);
+        expect(zoneStreak(p, i, 250, 40)).toBeGreaterThan(0);
+        return;
+      }
+    }
+    throw new Error("no bar in −40..−50");
+  });
+});
