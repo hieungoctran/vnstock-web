@@ -4,10 +4,11 @@ import NewsFeed from "@/components/NewsFeed";
 import ScanPanel from "@/components/ScanPanel";
 import SeriesChart from "@/components/SeriesChart";
 import TopList from "@/components/TopList";
-import ZoneTable, { type ZoneRow } from "@/components/ZoneTable";
-import zoneStats from "@/data/zone-backtest.json";
+import BottomTable, { type BottomRow } from "@/components/BottomTable";
 import { Panel, tone } from "@/components/ui";
-import { rankZoneRows } from "@/lib/zoneRank";
+import { BT_MIN, rankPicks } from "@/lib/bottomPick";
+import { CHEAP_POS, LOW_YEARS } from "@/lib/scoring/zone";
+import { MIN_CHARTER, MIN_LISTED_YEARS, PROFIT_YEARS } from "@/lib/scoring/reputation";
 import { listScores, type ScoreRow } from "@/lib/cache";
 import { nf, pf, ty } from "@/lib/format";
 import { canScan } from "@/lib/access";
@@ -35,13 +36,12 @@ export default async function Home() {
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
-  // buy candidates only (buy zone, near bottom with solid fundamentals, then the rest near bottom); VN30 first in each group
-  const zoneRows: ZoneRow[] = rankZoneRows(liquid, (s) => vn30.has(s.code))
-    .map((s) => ({
-      code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct,
-      zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days, reputable: !!s.reputable,
-    }));
-  const zs = zoneStats.zones.BUY_ZONE, zb = zoneStats.baseline;
+  // bottom fishing: reputable companies at the cheapest part of their multi-year range, whose BUY signal has worked
+  const bottomRows: BottomRow[] = rankPicks(liquid).map((s) => ({
+    code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct, group: s.group,
+    rangePos: s.range_pos ?? 0, aboveLow: s.above_low ?? 0, win10: s.bt_win10 ?? null, win20: s.bt_win20 ?? null,
+    charter: s.charter ?? null, bounced: !!s.bounced, days: s.zone_days ?? null,
+  }));
 
   return (
     <div className="space-y-6">
@@ -62,14 +62,15 @@ export default async function Home() {
         })}
       </div>
 
-      <Panel title="Vùng tiềm năng hằng ngày" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
+      <Panel title="Bắt đáy cổ phiếu uy tín" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
-          Cổ phiếu đáng <b className="text-up">cân nhắc mua</b>: thanh khoản tốt, cơ bản dài hạn không âm, đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, hoặc <b className="text-up">gần đáy với cơ bản dài hạn tốt</b> (≥ 40 điểm, có thể mua dần); và <b className="text-up">công ty uy tín đang gần đáy hoặc giảm sâu</b> (VN30 hoặc vốn hóa ≥ 10.000 tỷ, có lãi liên tục 8 quý, niêm yết ≥ 3 năm: gom dần; với các công ty này điểm vùng ≤ −40 là Vùng mua luôn, không chờ tín hiệu bật lên). Mã giảm sâu của công ty không đạt các tiêu chí này bị loại; các mã gần đáy còn lại chỉ nên theo dõi. Cập nhật mỗi ngày sau phiên.
-          Các công ty lớn (rổ VN30) được ưu tiên xếp trước.
-          Kiểm chứng 2022–2026: sau khi vào vùng mua, giá tăng sau 20 phiên {pf(zs.up20, 0)} số lần (LN TB {pf(zs.avg20, 1, true)}), so với {pf(zb.up20, 0)} ({pf(zb.avg20, 1, true)}) nếu mua ngày bất kỳ.
-          Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
+          Mỗi ngày sau phiên, lọc các mã đạt đủ 3 điều kiện:
+          (1) <b className="text-ink">công ty uy tín</b>: vốn điều lệ ≥ {nf(MIN_CHARTER / 1e9, 0)} tỷ, có lãi cả {PROFIT_YEARS} năm tài chính gần nhất và 4 quý gần nhất, niêm yết ≥ {MIN_LISTED_YEARS} năm;
+          (2) <b className="text-up">giá thuộc vùng thấp nhất {LOW_YEARS} năm</b>: nằm trong {pf(CHEAP_POS, 0)} dưới cùng của biên giá {LOW_YEARS} năm;
+          (3) <b className="text-ink">backtest tốt</b>: tín hiệu BUY của chính mã này trong ~5 năm có tỷ lệ tăng giá sau 10 và 20 phiên trung bình ≥ {pf(BT_MIN, 0)}.
+          Thanh khoản ≥ {ty(MIN_LIQ, 0)}/phiên. Mã gần đáy nhất xếp trước. Đây là vùng gom dần (chia 2–3 lần), giá có thể còn giảm thêm; ưu tiên mã đã có tín hiệu bật lên.
         </p>
-        <ZoneTable rows={zoneRows} scanning={scanning} />
+        <BottomTable rows={bottomRows} scanning={scanning} />
       </Panel>
 
       <Panel title="Bảng xếp hạng tín hiệu" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Mở bộ lọc đầy đủ →</Link>}>

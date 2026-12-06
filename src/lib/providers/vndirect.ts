@@ -98,6 +98,17 @@ export const FIN_ITEMS: Record<string, string> = {
   "14000": "Vốn chủ sở hữu",
 };
 
+/** Parent net profit per fiscal year, oldest first (annual reports). */
+export async function getAnnualProfit(code: string, years = 6): Promise<{ year: number; value: number }[]> {
+  type Raw = { numericValue: number; fiscalDate: string };
+  const j = await fetchJson<Page<Raw>>(
+    `${FINFO}/financial_statements?q=code:${code}~reportType:ANNUAL~itemCode:23000&sort=fiscalDate:desc&size=${years * 2}`,
+  );
+  const by = new Map<number, number>();
+  for (const r of j.data ?? []) { const y = Number(r.fiscalDate.slice(0, 4)); if (!by.has(y)) by.set(y, r.numericValue); }
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).slice(-years).map(([year, value]) => ({ year, value }));
+}
+
 export async function getFinancials(code: string, quarters = 12): Promise<FinancialQuarter[]> {
   type Raw = { itemCode: number; numericValue: number; fiscalDate: string };
   const items = Object.keys(FIN_ITEMS).join(",");

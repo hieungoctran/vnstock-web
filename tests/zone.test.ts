@@ -90,16 +90,59 @@ describe("days in zone and table order", () => {
 });
 
 describe("reputation", () => {
-  it("large, profitable 8 quarters, listed 3+ years", async () => {
+  const now = Date.parse("2026-12-01");
+  const q = (np: number[]) => np.map((v, i) => ({ fiscalDate: `2025-${i}`, items: { "23000": v } }));
+  const yrs = (np: number[]) => np.map((value, i) => ({ year: 2021 + i, value }));
+  it("Vietnamese: charter capital >= 3.000 tỷ, profitable 5 years and the last 4 quarters, listed 5+ years", async () => {
     const { reputation } = await import("../src/lib/scoring/reputation");
-    const q = (np: number[]) => np.map((v, i) => ({ fiscalDate: `2025-${i}`, items: { "23000": v } }));
-    const now = Date.parse("2026-12-01");
-    const base = { info: { code: "X", floor: "HOSE", companyName: "", shortName: "", listedDate: "2015-01-01" }, ratios: { MARKETCAP: { value: 20_000e9, date: "" } }, financials: q([1, 2, 3, 4, 5, 6, 7, 8]) };
+    const base = {
+      info: { code: "X", floor: "HOSE", companyName: "", shortName: "", listedDate: "2015-01-01" },
+      ratios: { OUTSTANDING_SHARES: { value: 500e6, date: "" } }, // 5.000 tỷ
+      financials: q([1, 2, 3, 4]), annualProfit: yrs([1, 2, 3, 4, 5]),
+    };
+    const r = reputation(base, now);
+    expect(r.ok).toBe(true);
+    expect(r.charter).toBe(5_000e9);
+    expect(reputation({ ...base, ratios: { OUTSTANDING_SHARES: { value: 200e6, date: "" } } }, now).ok).toBe(false); // 2.000 tỷ
+    expect(reputation({ ...base, ratios: {}, info: { ...base.info, indexCode: "VN30" } }, now).ok).toBe(false); // no share data
+    expect(reputation({ ...base, annualProfit: yrs([1, -2, 3, 4, 5]) }, now).reasons).toContain("✗ Lỗ năm 2022");
+    expect(reputation({ ...base, financials: q([1, -9, 1, 1]) }, now).ok).toBe(false); // losing over the last 4 quarters
+    expect(reputation({ ...base, info: { ...base.info, listedDate: "2023-06-01" } }, now).ok).toBe(false);
+  });
+  it("US: S&P 500, profitable 8 quarters, listed 3+ years", async () => {
+    const { reputation } = await import("../src/lib/scoring/reputation");
+    const base = { info: { code: "X", floor: "NASDAQ", companyName: "", shortName: "", indexCode: "S&P 500", listedDate: "2015-01-01" }, ratios: {}, financials: q([1, 2, 3, 4, 5, 6, 7, 8]) };
     expect(reputation(base, now).ok).toBe(true);
-    expect(reputation({ ...base, ratios: { MARKETCAP: { value: 2_000e9, date: "" } } }, now).ok).toBe(false);
-    expect(reputation({ ...base, ratios: {}, info: { ...base.info, indexCode: "VN30" } }, now).ok).toBe(true);
     expect(reputation({ ...base, financials: q([1, 2, -3, 4, 5, 6, 7, 8]) }, now).ok).toBe(false);
-    expect(reputation({ ...base, info: { ...base.info, listedDate: "2025-06-01" } }, now).ok).toBe(false);
+  });
+});
+
+describe("multi-year range", () => {
+  it("position of the price between its 3-year low and high", async () => {
+    const { prepareZone, rangeAt, cheapStreak } = await import("../src/lib/scoring/zone");
+    // 100 up to 200, then down to 130: near the low of the 3-year window (older, lower prices drop out)
+    const closes = [...Array.from({ length: 400 }, (_, i) => 100 + i / 4), ...Array.from({ length: 400 }, (_, i) => 200 - i * 0.175)];
+    const p = prepareZone(mk(closes));
+    const r = rangeAt(p, closes.length - 1)!;
+    expect(r.years).toBe(3);
+    expect(r.high).toBe(200);
+    expect(r.low).toBeCloseTo(closes[50], 2); // the window starts 750 sessions back
+    expect(r.pos).toBeCloseTo((closes.at(-1)! - closes[50]) / (200 - closes[50]), 6);
+    expect(cheapStreak(p, closes.length - 1)).toBeGreaterThan(10);
+    expect(rangeAt(prepareZone(mk(closes.slice(0, 300))), 299)).toBeNull(); // under 2 years of history
+  });
+});
+
+describe("bottom picks", () => {
+  it("reputable, in the cheapest quarter of the range, BUY backtest >= 55% on average", async () => {
+    const { rankPicks, btScore } = await import("../src/lib/bottomPick");
+    const row = (code: string, o: object) => ({ code, floor: "HOSE", name: code, industry: null, close: 1, change_pct: 0, avg_value: 1e10, short_score: 0, short_signal: "HOLD", long_score: 0, long_signal: "HOLD", pe: null, pb: null, roe: null, zone: "BUY_ZONE", zone_score: -60, updated_at: 0, reputable: 1, range_pos: 0.1, bt_win10: 0.61, bt_n10: 56, bt_win20: 0.55, bt_n20: 33, ...o });
+    expect(btScore(row("A", {}))).toBeCloseTo(0.58, 6);
+    const out = rankPicks([
+      row("VIX", { range_pos: 0.2 }), row("DEEP", { range_pos: 0.02 }), row("WEAK", { range_pos: 0.01, bt_win10: 0.45, bt_win20: 0.5 }),
+      row("FEW", { bt_n20: 5 }), row("HIGH", { range_pos: 0.4 }), row("SMALL", { reputable: 0 }),
+    ]).map((r) => `${r.code}:${r.group}`);
+    expect(out).toEqual(["DEEP:PICK", "VIX:PICK", "WEAK:LOW_BT", "FEW:LOW_BT"]);
   });
 });
 

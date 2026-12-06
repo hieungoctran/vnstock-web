@@ -44,6 +44,26 @@ export interface ZonePrep {
   pctB: number[];
   hi20: number[]; lo20: number[];
   hi252: number[]; lo252: number[];
+  /** highest / lowest close of the last LOW_YEARS years (NaN with less than MIN_RANGE_SESSIONS of history) */
+  hiYears: number[]; loYears: number[];
+}
+
+/** "Giá tốt nhất mấy năm nay": position of the price within its range over this many years. */
+export const LOW_YEARS = 3;
+const SESSIONS_PER_YEAR = 250;
+/** at least two years of history to speak of a multi-year low */
+const MIN_RANGE_SESSIONS = 2 * SESSIONS_PER_YEAR;
+/** In the lowest quarter of the multi-year range: a bottom-fishing price for a reputable company. */
+export const CHEAP_POS = 0.25;
+
+export interface YearsRange {
+  years: number;
+  low: number;
+  high: number;
+  /** 0 = at the multi-year low, 1 = at the multi-year high */
+  pos: number;
+  /** close / low − 1 */
+  aboveLow: number;
 }
 
 export interface ZoneResult {
@@ -56,8 +76,10 @@ export interface ZoneResult {
   advice: string;
   criteria: Criterion[];
   confirmations: string[];
-  /** large, steadily profitable company (set by analyze): a deep drop is worth buying gradually */
+  /** large, long-established, profitable company (set by analyze) */
   reputation?: Reputation;
+  /** price within its multi-year range (set by analyze) */
+  range?: YearsRange | null;
 }
 
 /** Rolling max/min over the last `n` values including i (monotonic deque, O(length)). */
@@ -88,7 +110,37 @@ export function prepareZone(bars: Bar[]): ZonePrep {
     // up to a year; younger listings use what they have (at least 120 sessions)
     hi252: rolling(high, 250, true).map((x, i) => (Number.isFinite(x) ? x : i >= 119 ? Math.max(...high.slice(0, i + 1)) : NaN)),
     lo252: rolling(low, 250, false).map((x, i) => (Number.isFinite(x) ? x : i >= 119 ? Math.min(...low.slice(0, i + 1)) : NaN)),
+    ...yearsRange(close),
   };
+}
+
+/** Rolling max/min close over LOW_YEARS years; younger listings use what they have once past two years. */
+function yearsRange(close: number[]): { hiYears: number[]; loYears: number[] } {
+  const n = LOW_YEARS * SESSIONS_PER_YEAR;
+  const hi = rolling(close, n, true), lo = rolling(close, n, false);
+  let runHi = -Infinity, runLo = Infinity;
+  const hiYears: number[] = [], loYears: number[] = [];
+  for (let i = 0; i < close.length; i++) {
+    runHi = Math.max(runHi, close[i]); runLo = Math.min(runLo, close[i]);
+    const young = i + 1 < MIN_RANGE_SESSIONS;
+    hiYears.push(young ? NaN : Number.isFinite(hi[i]) ? hi[i] : runHi);
+    loYears.push(young ? NaN : Number.isFinite(lo[i]) ? lo[i] : runLo);
+  }
+  return { hiYears, loYears };
+}
+
+/** Where the close at bar i sits in its multi-year range; null without two years of history. */
+export function rangeAt(p: ZonePrep, i: number): YearsRange | null {
+  const hi = p.hiYears[i], lo = p.loYears[i], c = p.close[i];
+  if (!Number.isFinite(hi) || !Number.isFinite(lo) || hi <= lo) return null;
+  return { years: Math.min(LOW_YEARS, Math.round(Math.min(i + 1, LOW_YEARS * SESSIONS_PER_YEAR) / SESSIONS_PER_YEAR)), low: lo, high: hi, pos: (c - lo) / (hi - lo), aboveLow: c / lo - 1 };
+}
+
+/** Sessions in a row, ending at bar i, with the price in the cheapest part of its multi-year range (0 = not now). */
+export function cheapStreak(p: ZonePrep, i: number, max = 250): number {
+  let n = 0;
+  while (n < max && i - n >= 0) { const r = rangeAt(p, i - n); if (!r || r.pos > CHEAP_POS) break; n++; }
+  return n;
 }
 
 export function trendAt(p: ZonePrep, i: number): Trend {

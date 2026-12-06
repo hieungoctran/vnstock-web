@@ -2,7 +2,7 @@ import { backtestShort } from "./backtest";
 import { scoreLong } from "./scoring/long";
 import { prepareShort, scoreShortAt, tradePlan } from "./scoring/short";
 import { reputation } from "./scoring/reputation";
-import { prepareZone, REPUTABLE_BOTTOM, ZONE_THRESHOLD, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
+import { CHEAP_POS, cheapStreak, prepareZone, rangeAt, zoneAt, zoneStreak, type ZoneResult } from "./scoring/zone";
 import type { BacktestStats, ScoreResult, StockBundle, TradePlan } from "./types";
 
 export interface Analysis {
@@ -20,7 +20,8 @@ export interface Analysis {
   shortHistory: { time: number; score: number }[];
 }
 
-export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Analysis | null {
+/** backtest: true = always (stock page), "reputable" = only for reputable companies (the scan: bottom-fishing table). */
+export function analyze(b: StockBundle, opts: { backtest?: boolean | "reputable" } = {}): Analysis | null {
   if (b.bars.length < 60) return null;
   const p = prepareShort(b.bars, b.foreign);
   const i = b.bars.length - 1;
@@ -30,25 +31,28 @@ export function analyze(b: StockBundle, opts: { backtest?: boolean } = {}): Anal
   const long = scoreLong(b);
   const zp = prepareZone(b.bars);
   const rep = reputation(b);
-  // reputable companies: near the bottom from −40 (instead of −50), a deep drop is a normal bottom even when recent
-  // results pulled the long-term score below zero, and being near the bottom is already a buy zone (no need to wait
-  // for a bounce): a large, steadily profitable company at a low price is a chance to accumulate
-  const bottom = rep.ok ? REPUTABLE_BOTTOM : ZONE_THRESHOLD;
-  const zone = zoneAt(zp, i, long.coverage >= 0.3 && !rep.ok ? long.score : null, 0, bottom);
+  const range = rangeAt(zp, i);
+  // bottom fishing: a reputable company (large charter capital, profitable every year, long listed) whose price is in
+  // the cheapest quarter of its range over the last years is a buy zone, whether or not it has bounced yet
+  const cheap = rep.ok && range != null && range.pos <= CHEAP_POS;
+  const zone = zoneAt(zp, i, long.coverage >= 0.3 && !rep.ok ? long.score : null);
   zone.reputation = rep;
-  if (rep.ok && zone.zone === "NEAR_BOTTOM") {
+  zone.range = range;
+  if (cheap) {
     zone.zone = "BUY_ZONE";
-    zone.advice = "Công ty uy tín đang ở vùng giá thấp: vùng mua để gom dần từng phần (chia 2–3 lần). Giá chưa có tín hiệu bật lên nên có thể còn giảm thêm; mua tiếp khi giá bật lên.";
+    zone.advice = `Công ty uy tín, giá đang ở vùng thấp nhất ${range.years} năm (cách đáy ${(range.aboveLow * 100).toFixed(0)}%): vùng bắt đáy, gom dần từng phần (chia 2–3 lần). `
+      + (zone.confirmed ? "Giá đã có tín hiệu bật lên." : "Giá chưa có tín hiệu bật lên nên có thể còn giảm thêm; mua tiếp khi giá bật lên.");
+    if (long.score < 0) zone.advice += " Lưu ý: kết quả kinh doanh gần đây kém đi (điểm dài hạn âm), không mua hết một lần.";
+  } else if (rep.ok && range && (zone.zone === "NEAR_BOTTOM" || zone.zone === "BUY_ZONE" || zone.zone === "RISKY_BOTTOM")) {
+    zone.advice += ` Giá vẫn ở ${(range.pos * 100).toFixed(0)}% biên ${range.years} năm, chưa phải vùng thấp nhất mấy năm nay.`;
   }
-  if (rep.ok && long.score < 0 && zone.zone === "BUY_ZONE")
-    zone.advice += " Lưu ý: kết quả kinh doanh gần đây kém đi (điểm dài hạn âm), không mua hết một lần.";
   return {
     short,
     long,
     zone,
-    zoneDays: zone.zone === "NEUTRAL" ? 0 : zoneStreak(zp, i, 250, bottom),
+    zoneDays: cheap ? cheapStreak(zp, i) : zone.zone === "NEUTRAL" ? 0 : zoneStreak(zp, i, 250),
     plan: tradePlan(p, i),
-    backtest: opts.backtest ? [backtestShort(p, 10), backtestShort(p, 20)] : [],
+    backtest: opts.backtest === true || (opts.backtest === "reputable" && rep.ok) ? [backtestShort(p, 10), backtestShort(p, 20)] : [],
     close: p.close[i],
     changePct: i > 0 ? p.close[i] / p.close[i - 1] - 1 : 0,
     avgValue20: p.valueAvg20[i],

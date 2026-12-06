@@ -32,7 +32,12 @@ export function persistScore(b: StockBundle, a: Analysis): ScoreRow {
     short_score: a.short.score, short_signal: a.short.signal, long_score: a.long.score, long_signal: a.long.signal,
     pe: b.ratios.PRICE_TO_EARNINGS?.value ?? null, pb: b.ratios.PRICE_TO_BOOK?.value ?? null,
     roe: b.ratios.ROAE_TR_AVG5Q?.value ?? null, zone: a.zone.zone, zone_score: a.zone.extremity, zone_days: a.zoneDays,
-    reputable: a.zone.reputation ? Number(a.zone.reputation.ok) : null, updated_at: Date.now(),
+    reputable: a.zone.reputation ? Number(a.zone.reputation.ok) : null,
+    range_pos: a.zone.range?.pos ?? null, above_low: a.zone.range?.aboveLow ?? null, charter: a.zone.reputation?.charter ?? null,
+    bounced: Number(a.zone.confirmed),
+    bt_win10: a.backtest[0]?.buy.count ? a.backtest[0].buy.winRate : null, bt_n10: a.backtest[0]?.buy.count ?? null,
+    bt_win20: a.backtest[1]?.buy.count ? a.backtest[1].buy.winRate : null, bt_n20: a.backtest[1]?.buy.count ?? null,
+    updated_at: Date.now(),
   };
   saveScore(row);
   // alerts compare end-of-day states only: outside trading hours the data is the latest close
@@ -57,7 +62,7 @@ export async function runScan(
     .filter((s) => set === "ALL" || (set === "HOSE" ? s.floor === "HOSE" : s.indexCode === "VN30"))
     .map((s) => s.code);
   const since = opts.skipUpdatedSince;
-  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since && r.zone != null && r.zone_days != null && r.reputable != null && !((r.zone === "RISKY_BOTTOM" || r.zone === "NEAR_BOTTOM") && r.reputable)).map((r) => r.code)) : new Set<string>();
+  const fresh = since ? new Set(listScores().filter((r) => r.updated_at >= since && r.zone != null && r.zone_days != null && r.reputable != null && r.bounced != null).map((r) => r.code)) : new Set<string>();
   const todo = codes.filter((c) => !fresh.has(c));
   const st: ScanStatus = { running: true, set, total: codes.length, done: codes.length - todo.length, skipped: codes.length - todo.length, failed: 0, startedAt: Date.now() };
   if (fresh.size) log(`resuming: ${fresh.size} already fresh, ${todo.length} to go`);
@@ -70,7 +75,7 @@ export async function runScan(
       st.current = code;
       try {
         const b = await getStockBundle(code, { lite: true });
-        const a = b && analyze(b);
+        const a = b && analyze(b, { backtest: "reputable" });
         if (b && a) persistScore(b, a);
       } catch (e) {
         st.failed++;

@@ -97,6 +97,8 @@ export interface StockBundle {
   foreign: FlowDay[];
   proprietary: FlowDay[];
   financials: FinancialQuarter[];
+  /** parent net profit per fiscal year, oldest first (Vietnamese stocks) */
+  annualProfit?: { year: number; value: number }[];
   news: NewsItem[];
   events: EventItem[];
   industryMedian?: { pe?: number; pb?: number; name?: string };

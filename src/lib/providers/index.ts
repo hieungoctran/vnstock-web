@@ -46,7 +46,7 @@ export async function getStockBundle(code: string, opts: { lite?: boolean } = {}
   if (!info) return null;
   const safe = <T,>(p: Promise<T>, fallback: T) => p.catch((e) => { console.warn(`[${code}]`, String(e)); return fallback; });
 
-  const [bars, ratios, peHistory, pbHistory, epsHistory, foreign, financials] = await Promise.all([
+  const [bars, ratios, peHistory, pbHistory, epsHistory, foreign, financials, annualProfit] = await Promise.all([
     safe(getBars(code), []),
     safe(cached(`ratios:${code}`, priceTtl(), () => vnd.getRatios(code)), {}),
     safe(cached(`pehist:${code}`, DAY, () => vnd.getRatioHistory(code, "PRICE_TO_EARNINGS", 1300)), []),
@@ -54,6 +54,7 @@ export async function getStockBundle(code: string, opts: { lite?: boolean } = {}
     safe(cached(`epshist:${code}`, DAY, () => vnd.getRatioHistory(code, "EPS_TR", 12)), []),
     safe(cached(`foreign:${code}`, priceTtl(), () => vnd.getForeignFlow(code, 120)), []),
     safe(cached(`fin:${code}`, DAY, () => vnd.getFinancials(code, 12)), []),
+    safe(cached(`finy:${code}`, DAY, () => vnd.getAnnualProfit(code, 6)), []),
   ]);
 
   const [proprietary, news, events] = opts.lite
@@ -65,7 +66,7 @@ export async function getStockBundle(code: string, opts: { lite?: boolean } = {}
       ]);
 
   return {
-    info, bars, ratios, peHistory, pbHistory, epsHistory, foreign, proprietary, financials, news, events,
+    info, bars, ratios, peHistory, pbHistory, epsHistory, foreign, proprietary, financials, annualProfit, news, events,
     industryMedian: industryMedian(info.industry),
   };
 }

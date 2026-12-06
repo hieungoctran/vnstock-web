@@ -43,6 +43,7 @@ export function getDb(): DatabaseSync {
   if (!cols.has("zone_score")) db.exec("ALTER TABLE scores ADD COLUMN zone_score REAL");
   if (!cols.has("zone_days")) db.exec("ALTER TABLE scores ADD COLUMN zone_days INTEGER");
   if (!cols.has("reputable")) db.exec("ALTER TABLE scores ADD COLUMN reputable INTEGER");
+  for (const c of ["range_pos", "above_low", "charter", "bounced", "bt_win10", "bt_n10", "bt_win20", "bt_n20"]) if (!cols.has(c)) db.exec(`ALTER TABLE scores ADD COLUMN ${c} REAL`);
   return db;
 }
 
@@ -116,6 +117,17 @@ export interface ScoreRow {
   zone_days?: number | null;
   /// 1: large, steadily profitable company (scoring/reputation.ts), 0: not, null: older rows
   reputable?: number | null;
+  /// position of the close in its multi-year range, 0 = at the low (scoring/zone.ts rangeAt; null: < 2 years of history)
+  range_pos?: number | null;
+  /// close / multi-year low − 1
+  above_low?: number | null;
+  /// charter capital, VND
+  charter?: number | null;
+  /// 1: reversal signal at the bottom in the last sessions
+  bounced?: number | null;
+  /// own short-term BUY signal over ~5 years: share of signals up after 10 / 20 sessions, and how many (reputable only)
+  bt_win10?: number | null; bt_n10?: number | null;
+  bt_win20?: number | null; bt_n20?: number | null;
   updated_at: number;
 }
 
@@ -124,12 +136,14 @@ export function saveScore(r: ScoreRow) {
     .prepare(
       `INSERT OR REPLACE INTO scores
        (code, floor, name, industry, close, change_pct, avg_value, short_score, short_signal,
-        long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, reputable, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        long_score, long_signal, pe, pb, roe, zone, zone_score, zone_days, reputable, range_pos, above_low, charter, bounced, bt_win10, bt_n10, bt_win20, bt_n20, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       r.code, r.floor, r.name, r.industry, r.close, r.change_pct, r.avg_value, r.short_score,
-      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.reputable ?? null, r.updated_at,
+      r.short_signal, r.long_score, r.long_signal, r.pe, r.pb, r.roe, r.zone, r.zone_score, r.zone_days ?? null, r.reputable ?? null,
+      r.range_pos ?? null, r.above_low ?? null, r.charter ?? null, r.bounced ?? null,
+      r.bt_win10 ?? null, r.bt_n10 ?? null, r.bt_win20 ?? null, r.bt_n20 ?? null, r.updated_at,
     );
 }
 
