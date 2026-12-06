@@ -122,9 +122,12 @@ export function setChannel(userId: number, ch: Channel, on: boolean) {
 
 /** Premium: plan set in the database, or an email listed in PREMIUM_EMAILS (comma separated; until payments exist). */
 const premiumEmails = () => new Set((process.env.PREMIUM_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
-export const isPremium = (u: User | undefined | null) =>
-  !!u && (u.plan === "premium" || (!!u.email && premiumEmails().has(u.email.toLowerCase())));
+export const isPremium = (u: User | undefined | null): boolean =>
+  !!u && (u.plan === "premium" || (!!u.email && premiumEmails().has(u.email.toLowerCase())) || isAdmin(u));
 export const watchLimit = (u: User) => (isPremium(u) ? Infinity : FREE_WATCHLIST);
+/** Site owner: emails listed in ADMIN_EMAILS (comma separated). Admins are Premium too. */
+const adminEmails = () => new Set((process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+export const isAdmin = (u: User | undefined | null) => !!u?.email && adminEmails().has(u.email.toLowerCase());
 
 // ---------- sessions ----------
 

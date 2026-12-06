@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/bo-loc", label: "Bộ lọc", match: (p: string) => p.startsWith("/bo-loc") },
   { href: "/phai-sinh", label: "Phái sinh", match: (p: string) => p.startsWith("/phai-sinh") },
   { href: "/tin-tuc", label: "Tin tức", match: (p: string) => p.startsWith("/tin-tuc") },
+  { href: "/youtuber", label: "YouTuber", match: (p: string) => p.startsWith("/youtuber") },
   { href: "/us", label: "Thị trường US", match: (p: string) => p === "/us" || p.startsWith("/us/") },
   // gold, bitcoin and oil: news desk + daily "sell the rally" analysis
   { href: "/hang-hoa", label: "Hàng hóa", match: (p: string) => p.startsWith("/hang-hoa") },

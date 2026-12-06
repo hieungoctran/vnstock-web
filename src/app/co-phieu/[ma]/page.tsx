@@ -6,7 +6,10 @@ import Tabs from "@/components/Tabs";
 import WatchButton from "@/components/WatchButton";
 import { CriteriaTable, GaugeCard, Verdict, VerdictCard, ZoneCard } from "@/components/StockVerdict";
 import { currentUser } from "@/lib/auth";
-import { listWatch } from "@/lib/users";
+import { isPremium, listWatch } from "@/lib/users";
+import { VideoCard } from "@/components/YtVideos";
+import { callsFor, listChannels, listVideos } from "@/lib/youtube";
+import { listScores } from "@/lib/cache";
 import { Gauge, Panel, SCORE_SEGMENTS, SignalBadge, Stat, tone, ZONE_SEGMENTS, ZoneBadge } from "@/components/ui";
 import { analyze, type Analysis } from "@/lib/analyze";
 import { dmy, nf, pf, ty } from "@/lib/format";
@@ -36,6 +39,8 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
   const last = b.bars.at(-1);
   const user = await currentUser();
   const watch = { signedIn: !!user, watching: !!user && listWatch(user.id).includes(b.info.code) };
+  // YouTube videos of the last 30 days with a call on this stock
+  const ytVideos = listVideos({ code: b.info.code, since: Date.now() - 30 * 86400e3, limit: 5 });
 
   return (
     <div className="space-y-5">
@@ -57,6 +62,7 @@ export default async function StockPage({ params }: { params: Promise<{ ma: stri
             <Flows b={b} />
             <NewsEvents b={b} />
           </Tabs>
+          {ytVideos.length > 0 && <YtMentions code={b.info.code} videos={ytVideos} premium={isPremium(user)} zone={a.zone.zone} />}
         </>
       )}
     </div>
@@ -307,5 +313,22 @@ function NewsEvents({ b }: { b: StockBundle }) {
         <Link href={`https://dstock.vndirect.com.vn/tong-quan/${b.info.code}`} target="_blank" className="hover:text-accent">Xem thêm trên VNDirect dstock ↗</Link>
       </p>
     </div>
+  );
+}
+
+/** "YouTuber nhắc gần đây": the calls on this stock in recent videos (Premium; others see how many there are). */
+function YtMentions({ code, videos, premium, zone }: { code: string; videos: ReturnType<typeof listVideos>; premium: boolean; zone: string }) {
+  const names = new Map(listChannels().map((c) => [c.channel_id, c.title]));
+  const calls = callsFor(videos.map((v) => v.video_id));
+  return (
+    <Panel title={`YouTuber nhắc ${code} trong 30 ngày qua`} right={<Link href={`/youtuber?ma=${code}`} className="text-xs text-accent hover:underline">Xem tất cả →</Link>}>
+      {premium ? (
+        <div className="space-y-3">
+          {videos.map((v) => <VideoCard key={v.video_id} v={v} channel={names.get(v.channel_id) ?? ""} calls={calls.filter((c) => c.video_id === v.video_id)} premium zones={new Map(listScores().map((s) => [s.code, s.code === code ? zone : s.zone]))} highlight={code} />)}
+        </div>
+      ) : (
+        <p className="text-sm text-mute">🔒 {videos.length} video của các kênh phân tích chứng khoán có nhận định về {code}. <Link href="/youtuber" className="text-accent hover:underline">Tính năng Premium →</Link></p>
+      )}
+    </Panel>
   );
 }
