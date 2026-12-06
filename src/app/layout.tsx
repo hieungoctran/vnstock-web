@@ -1,10 +1,10 @@
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import AccountButton from "@/components/AccountButton";
 import Credits from "@/components/Credits";
-import Logo from "@/components/Logo";
 import NavLinks from "@/components/NavLinks";
 import NavProgress from "@/components/NavProgress";
 import SearchBox from "@/components/SearchBox";
@@ -25,9 +25,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}><NavProgress /></Suspense>
         <header className="z-30 border-b border-line bg-bg/90 backdrop-blur sm:sticky sm:top-0">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5 sm:py-3">
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-              <Logo />
-              Chungkhoan247
+            <Link href="/" aria-label="Chungkhoan247 - Trang chủ" className="flex shrink-0 items-center">
+              <Image src="/logo.webp" alt="Chungkhoan247" width={569} height={120} priority className="-my-1 h-10 w-auto" />
             </Link>
             <span className="hidden h-6 w-px bg-line sm:block" aria-hidden />
             <NavLinks />
