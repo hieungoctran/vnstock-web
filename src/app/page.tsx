@@ -35,12 +35,11 @@ export default async function Home() {
       .sort((a, b) => dir * (b[key] - a[key])).slice(0, 10);
   const scanning = scanStatus().running;
   const updatedAt = scores.length ? Math.max(...scores.map((s) => s.updated_at)) : null;
-  // buy candidates only: confirmed bottoms, then bottoms awaiting confirmation; VN30 first, then the newest entries
+  // buy candidates only (buy zone, near bottom with solid fundamentals, then the rest near bottom); VN30 first in each group
   const zoneRows: ZoneRow[] = rankZoneRows(liquid, (s) => vn30.has(s.code))
     .map((s) => ({
       code: s.code, company: shortCompany(companies.get(s.code) || s.name), close: s.close, changePct: s.change_pct,
       zone: s.zone!, zoneScore: s.zone_score ?? 0, shortSignal: s.short_signal, longScore: s.long_score, zoneDays: s.zone_days,
-      highlight: vn30.has(s.code),
     }));
   const zs = zoneStats.zones.BUY_ZONE, zb = zoneStats.baseline;
 
@@ -65,12 +64,12 @@ export default async function Home() {
 
       <Panel title="Vùng tiềm năng hằng ngày" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
-          Cổ phiếu đáng <b className="text-up">cân nhắc mua</b>: thanh khoản tốt, cơ bản dài hạn không âm, đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b> hoặc <b className="text-up/70">gần đáy, chờ xác nhận</b> (chỉ nên theo dõi), cập nhật mỗi ngày sau phiên.
-          Mã thuộc <b className="text-ref">VN30</b> được xếp trước.
+          Cổ phiếu đáng <b className="text-up">cân nhắc mua</b>: thanh khoản tốt, cơ bản dài hạn không âm, đang ở <b className="text-up">vùng đáy đã có tín hiệu bật lên</b>, hoặc <b className="text-up">gần đáy với cơ bản dài hạn tốt</b> (≥ 40 điểm, có thể mua dần); các mã gần đáy còn lại chỉ nên theo dõi. Cập nhật mỗi ngày sau phiên.
+          Các công ty lớn (rổ VN30) được ưu tiên xếp trước.
           Kiểm chứng 2022–2026: sau khi vào vùng mua, giá tăng sau 20 phiên {pf(zs.up20, 0)} số lần (LN TB {pf(zs.avg20, 1, true)}), so với {pf(zb.up20, 0)} ({pf(zb.avg20, 1, true)}) nếu mua ngày bất kỳ.
           Mã vừa vào vùng (≤ 3 phiên) được xếp trước và gắn nhãn <b className="text-accent">Mới</b>; mã nằm trong vùng đã lâu xếp sau.
         </p>
-        <ZoneTable rows={zoneRows} scanning={scanning} highlightLabel="VN30" />
+        <ZoneTable rows={zoneRows} scanning={scanning} />
       </Panel>
 
       <Panel title="Bảng xếp hạng tín hiệu" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Mở bộ lọc đầy đủ →</Link>}>
