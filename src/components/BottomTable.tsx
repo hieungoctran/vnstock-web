@@ -62,7 +62,7 @@ export default function BottomTable({ rows, scanning }: { rows: BottomRow[]; sca
         ))}
       </div>
       {view.length === 0 ? (
-        <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : f === "PICK" ? "Hôm nay chưa có công ty uy tín nào ở vùng giá thấp nhất 3 năm mà có backtest đạt." : "Không có mã nào."}</p>
+        <p className="py-2 text-sm text-mute">{scanning ? "Đang quét, chưa có mã đủ điều kiện…" : f === "PICK" ? "Hôm nay chưa có công ty lớn, uy tín nào ở vùng giá thấp nhất 3 năm mà có backtest đạt." : "Không có mã nào."}</p>
       ) : (
         <>
           <ul className="divide-y divide-line/50 sm:hidden">

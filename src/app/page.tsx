@@ -7,9 +7,9 @@ import SeriesChart from "@/components/SeriesChart";
 import TopList from "@/components/TopList";
 import BottomTable, { type BottomRow } from "@/components/BottomTable";
 import { Panel, tone } from "@/components/ui";
-import { BT_MIN, rankPicks } from "@/lib/bottomPick";
+import { BT_MIN, rankPicks, TABLE_MIN_CHARTER } from "@/lib/bottomPick";
 import { CHEAP_POS, LOW_YEARS } from "@/lib/scoring/zone";
-import { MIN_CHARTER, MIN_LISTED_YEARS, PROFIT_YEARS } from "@/lib/scoring/reputation";
+import { MIN_LISTED_YEARS, PROFIT_YEARS } from "@/lib/scoring/reputation";
 import { listScores, type ScoreRow } from "@/lib/cache";
 import { nf, pf, ty } from "@/lib/format";
 import { canScan } from "@/lib/access";
@@ -68,7 +68,7 @@ export default async function Home() {
       <Panel title="Bắt đáy cổ phiếu uy tín" right={<Link href="/bo-loc" className="text-xs text-accent hover:underline">Lọc theo vùng giá →</Link>}>
         <p className="mb-3 text-xs leading-relaxed text-mute">
           Mỗi ngày sau phiên, lọc các mã đạt đủ 3 điều kiện:
-          (1) <b className="text-ink">công ty uy tín</b>: vốn điều lệ ≥ {nf(MIN_CHARTER / 1e9, 0)} tỷ, có lãi cả {PROFIT_YEARS} năm tài chính gần nhất và 4 quý gần nhất, niêm yết ≥ {MIN_LISTED_YEARS} năm;
+          (1) <b className="text-ink">công ty lớn, uy tín</b>: vốn điều lệ ≥ {nf(TABLE_MIN_CHARTER / 1e9, 0)} tỷ, có lãi cả {PROFIT_YEARS} năm tài chính gần nhất và 4 quý gần nhất, niêm yết ≥ {MIN_LISTED_YEARS} năm;
           (2) <b className="text-up">giá thuộc vùng thấp nhất {LOW_YEARS} năm</b>: nằm trong {pf(CHEAP_POS, 0)} dưới cùng của biên giá {LOW_YEARS} năm;
           (3) <b className="text-ink">backtest tốt</b>: tín hiệu BUY của chính mã này trong ~5 năm có tỷ lệ tăng giá sau 10 và 20 phiên trung bình ≥ {pf(BT_MIN, 0)}.
           Thanh khoản ≥ {ty(MIN_LIQ, 0)}/phiên. Mã gần đáy nhất xếp trước. Đây là vùng gom dần (chia 2–3 lần), giá có thể còn giảm thêm; ưu tiên mã đã có tín hiệu bật lên.

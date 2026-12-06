@@ -4,6 +4,8 @@
 import type { ScoreRow } from "./cache";
 import { CHEAP_POS } from "./scoring/zone";
 
+/** the table keeps only the largest of the reputable companies (reputation itself starts at 3.000 tỷ) */
+export const TABLE_MIN_CHARTER = 10_000e9;
 /** average share of the stock's past BUY signals that were up after 10 and 20 sessions */
 export const BT_MIN = 0.55;
 /** fewer past signals than this (either horizon): too few to trust the rate */
@@ -19,7 +21,7 @@ export function btScore(r: Pick<ScoreRow, "bt_win10" | "bt_n10" | "bt_win20" | "
 
 /** PICK: all criteria met; LOW_BT: reputable and cheap, but the backtest is weak; null: not in the table. */
 export function pickGroup(r: ScoreRow): PickGroup | null {
-  if (!r.reputable || r.range_pos == null || r.range_pos > CHEAP_POS) return null;
+  if (!r.reputable || r.range_pos == null || r.range_pos > CHEAP_POS || (r.charter ?? 0) < TABLE_MIN_CHARTER) return null;
   const bt = btScore(r);
   return bt != null && bt >= BT_MIN ? "PICK" : "LOW_BT";
 }

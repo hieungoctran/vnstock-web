@@ -134,13 +134,13 @@ describe("multi-year range", () => {
 });
 
 describe("bottom picks", () => {
-  it("reputable, in the cheapest quarter of the range, BUY backtest >= 55% on average", async () => {
+  it("reputable, charter capital >= 10.000 tỷ, in the cheapest quarter of the range, BUY backtest >= 55% on average", async () => {
     const { rankPicks, btScore } = await import("../src/lib/bottomPick");
-    const row = (code: string, o: object) => ({ code, floor: "HOSE", name: code, industry: null, close: 1, change_pct: 0, avg_value: 1e10, short_score: 0, short_signal: "HOLD", long_score: 0, long_signal: "HOLD", pe: null, pb: null, roe: null, zone: "BUY_ZONE", zone_score: -60, updated_at: 0, reputable: 1, range_pos: 0.1, bt_win10: 0.61, bt_n10: 56, bt_win20: 0.55, bt_n20: 33, ...o });
+    const row = (code: string, o: object) => ({ code, floor: "HOSE", name: code, industry: null, close: 1, change_pct: 0, avg_value: 1e10, short_score: 0, short_signal: "HOLD", long_score: 0, long_signal: "HOLD", pe: null, pb: null, roe: null, zone: "BUY_ZONE", zone_score: -60, updated_at: 0, reputable: 1, charter: 20_000e9, range_pos: 0.1, bt_win10: 0.61, bt_n10: 56, bt_win20: 0.55, bt_n20: 33, ...o });
     expect(btScore(row("A", {}))).toBeCloseTo(0.58, 6);
     const out = rankPicks([
       row("VIX", { range_pos: 0.2 }), row("DEEP", { range_pos: 0.02 }), row("WEAK", { range_pos: 0.01, bt_win10: 0.45, bt_win20: 0.5 }),
-      row("FEW", { bt_n20: 5 }), row("HIGH", { range_pos: 0.4 }), row("SMALL", { reputable: 0 }),
+      row("FEW", { bt_n20: 5 }), row("HIGH", { range_pos: 0.4 }), row("SMALL", { reputable: 0 }), row("MID", { charter: 5_000e9 }),
     ]).map((r) => `${r.code}:${r.group}`);
     expect(out).toEqual(["DEEP:PICK", "VIX:PICK", "WEAK:LOW_BT", "FEW:LOW_BT"]);
   });
