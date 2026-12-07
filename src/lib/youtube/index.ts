@@ -47,6 +47,9 @@ const FIRST_PER_CHANNEL = 3; // a newly added channel: only its latest few video
 const FEED_EVERY_MS = 30 * 60_000;
 const PER_TICK = 2;
 const MAX_ATTEMPTS = 3;
+const LIVE_SETTLE_MS = 20 * 60_000; // a stream that just ended: YouTube needs a while before the recording can be read
+const RETRY_STEP_MS = 45 * 60_000; // after a failure wait 45 min, then 90 min
+const LIVE_CHECKS_PER_TICK = 10;
 export const dailyMax = () => Number(process.env.YT_DAILY_MAX) || 30;
 export const GRADE_AFTER = [5, 20, 60] as const;
 
@@ -70,6 +73,7 @@ function db() {
       p0 REAL, x5 REAL, x20 REAL, x60 REAL, final INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (video_id, code));
     CREATE INDEX IF NOT EXISTS yt_calls_code ON yt_calls(code, called_at);
     CREATE TABLE IF NOT EXISTS yt_state (k TEXT PRIMARY KEY, v TEXT);`);
+  try { d.exec("ALTER TABLE yt_videos ADD COLUMN retry_at INTEGER"); } catch { /* already there */ }
   // each batch seeds once: a channel removed later must not come back
   const ins = d.prepare("INSERT OR IGNORE INTO yt_channels (channel_id, handle, title, enabled, added_at) VALUES (?,?,?,1,?)");
   for (const [flag, list] of SEED_BATCHES) {
@@ -118,7 +122,7 @@ export const adminVideos = (limit = 60) =>
 
 /** Summarise this video again from its stored notes (or from scratch when there are none). */
 export function resummarize(videoId: string, fresh = false) {
-  db().prepare(`UPDATE yt_videos SET status = 'new', attempts = 0, error = NULL${fresh ? ", notes = NULL" : ""} WHERE video_id = ?`).run(videoId);
+  db().prepare(`UPDATE yt_videos SET status = 'new', attempts = 0, error = NULL, retry_at = NULL${fresh ? ", notes = NULL" : ""} WHERE video_id = ?`).run(videoId);
 }
 
 export interface Usage { videos: number; claudeIn: number; claudeOut: number; geminiIn: number; geminiOut: number }
@@ -179,8 +183,23 @@ async function processVideo(v: VideoRow, codes: Set<string>, channelTitle: strin
     log(`${channelTitle} · ${v.title}: ${s.stocks.length} mã (${r.inputTokens}+${r.outputTokens} token Claude)`);
   } catch (e) {
     const attempts = v.attempts + 1;
-    set({ attempts, error: (e as Error).message.slice(0, 500), status: attempts >= MAX_ATTEMPTS ? "failed" : "new" });
+    set({ attempts, error: (e as Error).message.slice(0, 500), status: attempts >= MAX_ATTEMPTS ? "failed" : "new", retry_at: Date.now() + attempts * RETRY_STEP_MS });
     log(`${v.video_id}: lỗi (${attempts}/${MAX_ATTEMPTS}): ${(e as Error).message}`);
+  }
+}
+
+/**
+ * Streams that were live or scheduled: a cheap page check each tick, apart from the summary queue, so upcoming
+ * streams never take the places of videos that are ready. An ended stream joins the queue after a short wait.
+ */
+async function refreshLive(log: (s: string) => void) {
+  const rows = db().prepare("SELECT * FROM yt_videos WHERE status = 'waiting_live' ORDER BY published_at DESC LIMIT ?").all(LIVE_CHECKS_PER_TICK) as unknown as VideoRow[];
+  for (const v of rows) {
+    const info = await getVideoInfo(v.video_id).catch(() => null);
+    if (!info || info.liveNow) continue;
+    db().prepare("UPDATE yt_videos SET status = 'new', length_sec = ?, was_live = ?, retry_at = ? WHERE video_id = ?")
+      .run(info.lengthSec, Number(info.wasLive), Date.now() + LIVE_SETTLE_MS, v.video_id);
+    log(`${v.title}: live đã kết thúc, sẽ tóm tắt`);
   }
 }
 
@@ -194,12 +213,12 @@ export async function ytTick(log: (s: string) => void = () => {}): Promise<void>
   try {
     await pollFeeds(log);
     if (ytEnabled()) {
+      await refreshLive(log);
       const doneToday = usageSince(Date.now() - 86400e3).videos;
       const room = Math.min(PER_TICK, dailyMax() - doneToday);
       if (room > 0) {
-        // live streams are re-checked every tick until they end
-        const pending = db().prepare(`SELECT * FROM yt_videos WHERE status IN ('new','waiting_live') AND attempts < ?
-          ORDER BY published_at DESC LIMIT ?`).all(MAX_ATTEMPTS, room) as unknown as VideoRow[];
+        const pending = db().prepare(`SELECT * FROM yt_videos WHERE status = 'new' AND attempts < ? AND COALESCE(retry_at, 0) <= ?
+          ORDER BY published_at DESC LIMIT ?`).all(MAX_ATTEMPTS, Date.now(), room) as unknown as VideoRow[];
         if (pending.length) {
           const codes = new Set((await getStockList()).map((s) => s.code));
           const titles = new Map(listChannels().map((c) => [c.channel_id, c.title]));
