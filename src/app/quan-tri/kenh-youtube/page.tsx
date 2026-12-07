@@ -40,7 +40,7 @@ export default async function YoutubeAdmin() {
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-xs text-mute"><Link href="/youtuber" className="text-accent hover:underline">Nhận định YouTuber</Link> / Quản trị</div>
+        <div className="text-xs text-mute"><Link href="/youtuber" className="text-accent hover:underline">Nhận định</Link> / Quản trị</div>
         <h1 className="mt-1 text-2xl font-bold">Kênh YouTube theo dõi</h1>
       </div>
 

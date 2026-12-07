@@ -11,7 +11,7 @@ import { callsFor, channelRecords, listChannels, listVideos, parseSummary } from
 import type { Action } from "@/lib/youtube/summarize";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Nhận định YouTuber chứng khoán", alternates: { canonical: "/youtuber" }, description: "Tóm tắt nhận định cổ phiếu nên mua, nên bán từ video và livestream của các YouTuber chứng khoán Việt Nam, kèm tỷ lệ nhận định đúng của từng kênh." };
+export const metadata: Metadata = { title: "Nhận định chứng khoán từ YouTuber", alternates: { canonical: "/youtuber" }, description: "Tóm tắt nhận định cổ phiếu nên mua, nên bán từ video và livestream của các YouTuber chứng khoán Việt Nam, kèm tỷ lệ nhận định đúng của từng kênh." };
 
 export default async function YoutuberPage({ searchParams }: { searchParams: Promise<{ kenh?: string; ma?: string }> }) {
   const { kenh, ma } = await searchParams;
@@ -44,7 +44,7 @@ export default async function YoutuberPage({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold">Nhận định YouTuber chứng khoán</h1>
+          <h1 className="text-2xl font-bold">Nhận định chứng khoán</h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-mute">
             Video và livestream mới của các kênh phân tích chứng khoán Việt Nam được AI xem và tóm tắt: nhận định thị trường, mã được khuyên mua/bán kèm lý do và mốc thời gian.
             Đây là ý kiến của người làm video, không phải khuyến nghị của Chungkhoan247; AI có thể nghe nhầm, hãy bấm mốc thời gian để nghe lại đoạn gốc.

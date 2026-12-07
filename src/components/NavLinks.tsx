@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/bo-loc", label: "Bộ lọc", match: (p: string) => p.startsWith("/bo-loc") },
   { href: "/phai-sinh", label: "Phái sinh", match: (p: string) => p.startsWith("/phai-sinh") },
   { href: "/tin-tuc", label: "Tin tức", match: (p: string) => p.startsWith("/tin-tuc") },
-  { href: "/youtuber", label: "YouTuber", match: (p: string) => p.startsWith("/youtuber") },
+  { href: "/youtuber", label: "Nhận định", match: (p: string) => p.startsWith("/youtuber") },
 ];
 /** under "Khác" */
 const MORE = [
