@@ -22,13 +22,23 @@ export interface CallRow {
   p0: number | null; x5: number | null; x20: number | null; x60: number | null; final: number;
 }
 
+type Seed = { channel_id: string; handle: string; title: string };
 /** Channels added on first start (checked active in Dec 2026); edit the list on /quan-tri/kenh-youtube. */
-const SEED: { channel_id: string; handle: string; title: string }[] = [
+const SEED: Seed[] = [
   { channel_id: "UCa5yDrc09_ijxpaFjxa0fPQ", handle: "@Mykytaichinh", title: "MỸ KỲ TÀI CHÍNH" },
   { channel_id: "UCeCUvXYMbKs0BjOIRaIdDjw", handle: "", title: "Ichimoku Trịnh Phát" },
   { channel_id: "UCvHc4F6unVDd2BjDHap7VTA", handle: "", title: "THAI NGO CAPITAL" },
   { channel_id: "UCe777sDMl0TpdDZAXntty8A", handle: "", title: "Ngọc Anh Chứng Khoán" },
   { channel_id: "UC7ynIgCzOnZWplqTFVozF8g", handle: "", title: "Chứng Khoán Ông Toàn Vlog" },
+];
+/** Later batches: each is added once (its own flag), so a database seeded earlier gets them too. */
+const SEED_BATCHES: [string, Seed[]][] = [
+  ["seeded", SEED],
+  ["seeded_2026_12_07", [
+    { channel_id: "UCrHgQJobLxQuJYN-OXKSGlw", handle: "@ichimokuclub", title: "Ichimoku Club" },
+    { channel_id: "UC5Z-TgMfk2M7BA8InsqFtyA", handle: "@DứaIchimokuTakeProfit", title: "Dứa Ichimoku Take Profit" },
+    { channel_id: "UCsUwDEa1bpTVpVzTU4Hjugw", handle: "@Anhbotoii", title: "Chứng Khoán Xào Bơ Tỏi" },
+  ]],
 ];
 
 const MIN_LENGTH_SEC = 180; // shorts and teasers carry no real analysis
@@ -60,11 +70,12 @@ function db() {
       p0 REAL, x5 REAL, x20 REAL, x60 REAL, final INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (video_id, code));
     CREATE INDEX IF NOT EXISTS yt_calls_code ON yt_calls(code, called_at);
     CREATE TABLE IF NOT EXISTS yt_state (k TEXT PRIMARY KEY, v TEXT);`);
-  // seed once: a channel removed later must not come back
-  if (!d.prepare("SELECT 1 FROM yt_state WHERE k = 'seeded'").get()) {
-    const ins = d.prepare("INSERT OR IGNORE INTO yt_channels (channel_id, handle, title, enabled, added_at) VALUES (?,?,?,1,?)");
-    for (const c of SEED) ins.run(c.channel_id, c.handle || null, c.title, Date.now());
-    d.prepare("INSERT OR REPLACE INTO yt_state (k, v) VALUES ('seeded', '1')").run();
+  // each batch seeds once: a channel removed later must not come back
+  const ins = d.prepare("INSERT OR IGNORE INTO yt_channels (channel_id, handle, title, enabled, added_at) VALUES (?,?,?,1,?)");
+  for (const [flag, list] of SEED_BATCHES) {
+    if (d.prepare("SELECT 1 FROM yt_state WHERE k = ?").get(flag)) continue;
+    for (const c of list) ins.run(c.channel_id, c.handle || null, c.title, Date.now());
+    d.prepare("INSERT OR REPLACE INTO yt_state (k, v) VALUES (?, '1')").run(flag);
   }
   ready = d;
   return d;
