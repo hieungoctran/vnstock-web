@@ -12,7 +12,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 /** Google Analytics 4 (measurement IDs are public). Only in production builds, so local testing does not count as visits. */
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-GLDJS6PE83";
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-6CGE9FNN1M";
 
 const DESCRIPTION = "Giá, biểu đồ, chỉ số và nhận định mua/bán từng mã cổ phiếu HOSE, HNX, UPCoM; bảng bắt đáy cổ phiếu uy tín, tin tức chứng khoán và nhận định YouTuber cập nhật mỗi ngày.";
 
